@@ -1,0 +1,12 @@
+---
+title: "Q1: Is Airbnb Out of Control in London?"
+format:
+  pdf:
+    toc: true
+    number-sections: true
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+  message: false
+---
