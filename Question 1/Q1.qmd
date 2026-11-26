@@ -21,3 +21,18 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 ```
+
+```{python}
+BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
+LISTINGS_URL = f"{BASE_URL}20260917-London-listings.csv.gz"
+REVIEWS_URL = f"{BASE_URL}20260917-London-reviews.csv.gz"
+CALENDAR_URL = f"{BASE_URL}20260917-London-calendar.csv.gz"
+
+listings_preview = pd.read_csv(
+    LISTINGS_URL,
+    compression="gzip",
+    nrows=5
+)
+
+listings_preview
+```
