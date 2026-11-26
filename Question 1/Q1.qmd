@@ -18,6 +18,9 @@ import numpy as np
 import pandas as pd
 from urllib.parse import urljoin
 from urllib.request import urlopen
+import geopandas as gpd
+import matplotlib.pyplot as plt
+import seaborn as sns
 
 # Define Base URL for data files
 BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
@@ -199,3 +202,134 @@ listings_all = pd.concat(
 
 listings_all.head()
 ```
+
+```{python}
+def read_reviews_file(url, data_date):
+    """Read one reviews file in chunks and summarise it per listing."""
+    summaries = []
+
+    # Read in chunks because reviews files are large
+    chunks = pd.read_csv(
+        url,
+        usecols=["listing_id", "date"],
+        dtype={"listing_id": "string"},
+        parse_dates=["date"],
+        chunksize=500_000,
+    )
+
+    for chunk in chunks:
+        # Drop rows with a missing ID or date
+        chunk = chunk.dropna(subset=["listing_id", "date"])
+
+        # Summarise this chunk per listing
+        summaries.append(
+            chunk.groupby("listing_id").agg(
+                reviews_in_file=("date", "size"),
+                first_review_date=("date", "min"),
+                last_review_date=("date", "max"),
+            )
+        )
+
+    # Sum the counts, take the earliest/latest dates
+    summary = (
+        pd.concat(summaries)
+        .groupby("listing_id")
+        .agg(
+            reviews_in_file=("reviews_in_file", "sum"),
+            first_review_date=("first_review_date", "min"),
+            last_review_date=("last_review_date", "max"),
+        )
+        .reset_index()
+    )
+
+    # Record which snapshot this summary comes from
+    summary["data_date"] = data_date
+    return summary
+
+
+# Read every reviews snapshot and stack the summaries
+review_files = files.loc[files["kind"].eq("reviews")]
+
+reviews_all = pd.concat(
+    [read_reviews_file(row.url, row.data_date) for row in review_files.itertuples()],
+    ignore_index=True,
+)
+
+reviews_all.head()
+```
+
+```{python}
+def read_calendar_file(url, data_date):
+    """Read one calendar file in chunks and summarise it per listing."""
+    wanted = {"listing_id", "date", "available", "minimum_nights"}
+    summaries = []
+
+    # Read in chunks because calendar files are very large
+    chunks = pd.read_csv(
+        url,
+        usecols=lambda column: column in wanted,  # minimum_nights may be absent
+        dtype={"listing_id": "string", "available": "string"},
+        parse_dates=["date"],
+        chunksize=1_000_000,
+    )
+
+    for chunk in chunks:
+        # Some snapshots have no minimum_nights column: fill with missing values
+        if "minimum_nights" not in chunk.columns:
+            chunk["minimum_nights"] = float("nan")
+
+        # Drop rows with a missing ID or date
+        chunk = chunk.dropna(subset=["listing_id", "date"])
+
+        # Convert availability to 1 (available) / 0 (not available);
+        # anything unrecognised becomes missing and is not counted
+        chunk["available_flag"] = chunk["available"].map(
+            {"t": 1, "true": 1, "f": 0, "false": 0}
+        )
+
+        # Summarise this chunk per listing
+        summaries.append(
+            chunk.groupby("listing_id").agg(
+                calendar_days=("date", "size"),
+                available_days=("available_flag", "sum"),
+                observed_availability_days=("available_flag", "count"),
+                calendar_minimum_nights=("minimum_nights", "min"),
+            )
+        )
+
+    # A listing can appear in several chunks, so combine the partial
+    # summaries: sum the counts, take the smallest minimum_nights
+    summary = (
+        pd.concat(summaries)
+        .groupby("listing_id")
+        .agg(
+            calendar_days=("calendar_days", "sum"),
+            available_days=("available_days", "sum"),
+            observed_availability_days=("observed_availability_days", "sum"),
+            calendar_minimum_nights=("calendar_minimum_nights", "min"),
+        )
+        .reset_index()
+    )
+
+    # Share of observed days that were available (0 / 0 gives NaN automatically)
+    summary["calendar_available_share"] = (
+        summary["available_days"] / summary["observed_availability_days"]
+    )
+
+    # Record which snapshot this summary comes from
+    summary["data_date"] = data_date
+    return summary
+
+
+# Read every calendar snapshot and stack the summaries
+calendar_files = files.loc[files["kind"].eq("calendar")]
+
+calendar_all = pd.concat(
+    [read_calendar_file(row.url, row.data_date) for row in calendar_files.itertuples()],
+    ignore_index=True,
+)
+
+calendar_all.head()
+```
+
+```{python}
