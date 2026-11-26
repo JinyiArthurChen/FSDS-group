@@ -12,85 +12,31 @@ execute:
 ---
 
 ```{python}
+# Import packages
 import re
-from urllib.parse import unquote, urljoin, urlparse
-from urllib.request import Request, urlopen
-
-import numpy as np
 import pandas as pd
+from urllib.request import urlopen
 
-DATA_BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
+# Define the base URL for the data files
+BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
 
-FILE_PATTERN = re.compile(
-    r"^(?P<date>\d{8}|\d{4}-\d{2}-\d{2})"
-    r"-London-"
-    r"(?P<kind>listings|reviews|calendar)"
-    r"\.csv\.gz$",
-    flags=re.IGNORECASE,
+# Read the HTML content of the base URL and decode it to a string
+html = urlopen(BASE_URL, timeout=60).read().decode("utf-8")
+
+# Use a regular expression to find all relevant CSV files in the HTML content
+pattern = re.compile(
+    r"(\d{4})-?(\d{2})-?(\d{2})-London-(listings|reviews|calendar)\.csv\.gz"
 )
 
-request = Request(
-    DATA_BASE_URL,
-    headers={"User-Agent": "Mozilla/5.0"},
+# Create a DataFrame containing the date and kind of each file found
+files = pd.DataFrame(
+    [(y + m + d, kind) for y, m, d, kind in set(pattern.findall(html))],
+    columns=["date", "kind"],
 )
 
-with urlopen(request, timeout=60) as response:
-    directory_html = response.read().decode(
-        "utf-8",
-        errors="replace",
-    )
+# Check that all three types of data files are present
+assert set(files["kind"]) == {"listings", "reviews", "calendar"}, "Some data files are missing"
 
-hrefs = re.findall(
-    r"""href=["']([^"']+)["']""",
-    directory_html,
-    flags=re.IGNORECASE,
-)
-
-file_records = []
-
-for href in hrefs:
-    file_url = urljoin(DATA_BASE_URL, href)
-    filename = unquote(
-        urlparse(file_url).path.rsplit("/", 1)[-1]
-    )
-
-    match = FILE_PATTERN.fullmatch(filename)
-
-    if match is None:
-        continue
-
-    date_text = match.group("date")
-
-    if "-" in date_text:
-        data_date = pd.to_datetime(
-            date_text,
-            format="%Y-%m-%d",
-            errors="coerce",
-        )
-    else:
-        data_date = pd.to_datetime(
-            date_text,
-            format="%Y%m%d",
-            errors="coerce",
-        )
-
-    if pd.isna(data_date):
-        continue
-
-    file_records.append(
-        {
-            "data_date": data_date,
-            "kind": match.group("kind").lower(),
-            "url": file_url,
-        }
-    )
-
-files = (
-    pd.DataFrame(file_records)
-    .drop_duplicates(subset=["data_date", "kind"])
-    .sort_values(["data_date", "kind"])
-    .reset_index(drop=True)
-)
-
-files.groupby("kind").size()
+# If the assertion passes, print a message indicating that the data check was successful
+print(f"Data check passed: {len(files)} files found")
 ```
