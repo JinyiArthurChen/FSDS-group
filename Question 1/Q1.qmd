@@ -12,27 +12,85 @@ execute:
 ---
 
 ```{python}
-# Load the necessary packages
-from pathlib import Path
-from shutil import copyfileobj
+import re
+from urllib.parse import unquote, urljoin, urlparse
 from urllib.request import Request, urlopen
-import pandas as pd
+
 import numpy as np
-import matplotlib.pyplot as plt
-import seaborn as sns
-```
+import pandas as pd
 
-```{python}
-BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
-LISTINGS_URL = f"{BASE_URL}20260917-London-listings.csv.gz"
-REVIEWS_URL = f"{BASE_URL}20260917-London-reviews.csv.gz"
-CALENDAR_URL = f"{BASE_URL}20260917-London-calendar.csv.gz"
+DATA_BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
 
-listings_preview = pd.read_csv(
-    LISTINGS_URL,
-    compression="gzip",
-    nrows=5
+FILE_PATTERN = re.compile(
+    r"^(?P<date>\d{8}|\d{4}-\d{2}-\d{2})"
+    r"-London-"
+    r"(?P<kind>listings|reviews|calendar)"
+    r"\.csv\.gz$",
+    flags=re.IGNORECASE,
 )
 
-listings_preview
+request = Request(
+    DATA_BASE_URL,
+    headers={"User-Agent": "Mozilla/5.0"},
+)
+
+with urlopen(request, timeout=60) as response:
+    directory_html = response.read().decode(
+        "utf-8",
+        errors="replace",
+    )
+
+hrefs = re.findall(
+    r"""href=["']([^"']+)["']""",
+    directory_html,
+    flags=re.IGNORECASE,
+)
+
+file_records = []
+
+for href in hrefs:
+    file_url = urljoin(DATA_BASE_URL, href)
+    filename = unquote(
+        urlparse(file_url).path.rsplit("/", 1)[-1]
+    )
+
+    match = FILE_PATTERN.fullmatch(filename)
+
+    if match is None:
+        continue
+
+    date_text = match.group("date")
+
+    if "-" in date_text:
+        data_date = pd.to_datetime(
+            date_text,
+            format="%Y-%m-%d",
+            errors="coerce",
+        )
+    else:
+        data_date = pd.to_datetime(
+            date_text,
+            format="%Y%m%d",
+            errors="coerce",
+        )
+
+    if pd.isna(data_date):
+        continue
+
+    file_records.append(
+        {
+            "data_date": data_date,
+            "kind": match.group("kind").lower(),
+            "url": file_url,
+        }
+    )
+
+files = (
+    pd.DataFrame(file_records)
+    .drop_duplicates(subset=["data_date", "kind"])
+    .sort_values(["data_date", "kind"])
+    .reset_index(drop=True)
+)
+
+files.groupby("kind").size()
 ```
