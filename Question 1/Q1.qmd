@@ -14,29 +14,266 @@ execute:
 ```{python}
 # Import packages
 import re
+import numpy as np
 import pandas as pd
+from urllib.parse import urljoin
 from urllib.request import urlopen
 
-# Define the base URL for the data files
+# Define Base URL for data files
 BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
 
-# Read the HTML content of the base URL and decode it to a string
-html = urlopen(BASE_URL, timeout=60).read().decode("utf-8")
+# Read the HTML content of the base URL
+html = urlopen(BASE_URL, timeout=60).read().decode(
+    "utf-8",
+    errors="replace",
+)
 
-# Use a regular expression to find all relevant CSV files in the HTML content
+# Define filename pattern to match the data files
 pattern = re.compile(
-    r"(\d{4})-?(\d{2})-?(\d{2})-London-(listings|reviews|calendar)\.csv\.gz"
+    r"(?P<filename>"
+    r"(?P<date>\d{4}-?\d{2}-?\d{2})"
+    r"-London-"
+    r"(?P<kind>listings|reviews|calendar)"
+    r"\.csv\.gz"
+    r")",
+    flags=re.IGNORECASE,
 )
 
-# Create a DataFrame containing the date and kind of each file found
-files = pd.DataFrame(
-    [(y + m + d, kind) for y, m, d, kind in set(pattern.findall(html))],
-    columns=["date", "kind"],
+# Extract file records from the HTML content
+file_records = []
+
+for match in pattern.finditer(html):
+    filename = match.group("filename")
+    date_text = match.group("date").replace("-", "")
+
+    data_date = pd.to_datetime(
+        date_text,
+        format="%Y%m%d",
+        errors="coerce",
+    )
+
+    if pd.isna(data_date):
+        continue
+
+    file_records.append(
+        {
+            "date": date_text,
+            "data_date": data_date,
+            "kind": match.group("kind").lower(),
+            "url": urljoin(BASE_URL, filename),
+        }
+    )
+
+# Create a DataFrame of the file records, ensuring uniqueness and sorting
+files = (
+    pd.DataFrame(file_records)
+    .drop_duplicates(subset=["data_date", "kind"])
+    .sort_values(["data_date", "kind"])
+    .reset_index(drop=True)
 )
 
-# Check that all three types of data files are present
-assert set(files["kind"]) == {"listings", "reviews", "calendar"}, "Some data files are missing"
+required_kinds = {"listings", "reviews", "calendar"}
+missing_kinds = required_kinds - set(files["kind"])
 
-# If the assertion passes, print a message indicating that the data check was successful
-print(f"Data check passed: {len(files)} files found")
+if missing_kinds:
+    raise ValueError(
+        "Missing file types: " + ", ".join(sorted(missing_kinds))
+    )
+
+files.groupby("kind").size()
+```
+
+```{python}
+# Define the columns to be used from the listings files
+LISTING_COLUMNS = {
+    "id",
+    "listing_url",
+    "last_scraped",
+    "neighbourhood_cleansed",
+    "room_type",
+    "latitude",
+    "longitude",
+    "minimum_nights",
+    "availability_365",
+    "number_of_reviews",
+    "number_of_reviews_ltm",
+    "last_review",
+    "price",
+    "estimated_occupancy_l365d",
+    "estimated_occupancy_l365",
+}
+
+# Define the set of Inner London boroughs
+INNER_LONDON_BOROUGHS = {
+    "City of London",
+    "Camden",
+    "Greenwich",
+    "Hackney",
+    "Hammersmith and Fulham",
+    "Islington",
+    "Kensington and Chelsea",
+    "Lambeth",
+    "Lewisham",
+    "Newham",
+    "Southwark",
+    "Tower Hamlets",
+    "Wandsworth",
+    "Westminster",
+}
+
+inner_london_keys = {
+    borough.replace("&", "and").casefold()
+    for borough in INNER_LONDON_BOROUGHS
+}
+
+
+# Read and clean one Listings file
+def read_listings_file(file_url, data_date):
+    df = pd.read_csv(
+        file_url,
+        compression="gzip",
+        usecols=lambda column: column in LISTING_COLUMNS,
+        dtype="string",
+        low_memory=False,
+    )
+
+    optional_columns = [
+        "id",
+        "listing_url",
+        "last_scraped",
+        "neighbourhood_cleansed",
+        "room_type",
+        "latitude",
+        "longitude",
+        "minimum_nights",
+        "availability_365",
+        "number_of_reviews",
+        "number_of_reviews_ltm",
+        "last_review",
+        "price",
+        "estimated_occupancy_l365d",
+        "estimated_occupancy_l365",
+    ]
+
+    for column in optional_columns:
+        if column not in df.columns:
+            df[column] = pd.NA
+
+    url_id = df["listing_url"].str.extract(
+        r"/rooms/(\d+)",
+        expand=False,
+    ).astype("string")
+
+    raw_id = (
+        df["id"]
+        .astype("string")
+        .str.replace(r"\.0$", "", regex=True)
+    )
+
+    df["listing_id"] = url_id.fillna(raw_id)
+    df["data_date"] = data_date
+
+    df["borough"] = (
+        df["neighbourhood_cleansed"]
+        .astype("string")
+        .str.strip()
+    )
+
+    df["room_type"] = (
+        df["room_type"]
+        .astype("string")
+        .str.strip()
+    )
+
+    df["is_entire_home"] = (
+        df["room_type"]
+        .str.casefold()
+        .eq("entire home/apt")
+        .fillna(False)
+    )
+
+    borough_key = (
+        df["borough"]
+        .str.replace("&", "and", regex=False)
+        .str.casefold()
+    )
+
+    df["is_inner_london"] = borough_key.isin(
+        inner_london_keys
+    )
+
+    df["estimated_occupancy_l365d"] = (
+        df["estimated_occupancy_l365d"]
+        .fillna(df["estimated_occupancy_l365"])
+    )
+
+    df["price"] = pd.to_numeric(
+        df["price"].str.replace(
+            r"[^\d.\-]",
+            "",
+            regex=True,
+        ),
+        errors="coerce",
+    )
+
+    numeric_columns = [
+        "latitude",
+        "longitude",
+        "minimum_nights",
+        "availability_365",
+        "number_of_reviews",
+        "number_of_reviews_ltm",
+        "estimated_occupancy_l365d",
+    ]
+
+    for column in numeric_columns:
+        df[column] = pd.to_numeric(
+            df[column],
+            errors="coerce",
+        )
+
+    df["last_review"] = pd.to_datetime(
+        df["last_review"],
+        errors="coerce",
+    )
+
+    df = df.loc[df["listing_id"].notna()]
+    df = df.drop_duplicates(subset="listing_id")
+
+    output_columns = [
+        "data_date",
+        "listing_id",
+        "borough",
+        "room_type",
+        "is_entire_home",
+        "is_inner_london",
+        "latitude",
+        "longitude",
+        "price",
+        "minimum_nights",
+        "availability_365",
+        "number_of_reviews",
+        "number_of_reviews_ltm",
+        "last_review",
+        "estimated_occupancy_l365d",
+    ]
+
+    return df[output_columns]
+
+
+listing_files = files.loc[files["kind"].eq("listings")]
+
+listing_parts = []
+
+for row in listing_files.itertuples(index=False):
+    listing_parts.append(
+        read_listings_file(row.url, row.data_date)
+    )
+
+listings_all = pd.concat(
+    listing_parts,
+    ignore_index=True,
+)
+
+listings_all.head()
 ```
