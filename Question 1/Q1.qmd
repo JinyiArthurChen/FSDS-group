@@ -85,10 +85,8 @@ files.groupby("kind").size()
 
 ```{python}
 # Define the columns to be used from the listings files
-LISTING_COLUMNS = {
+LISTING_COLUMNS = [
     "id",
-    "listing_url",
-    "last_scraped",
     "neighbourhood_cleansed",
     "room_type",
     "latitude",
@@ -101,9 +99,33 @@ LISTING_COLUMNS = {
     "price",
     "estimated_occupancy_l365d",
     "estimated_occupancy_l365",
-}
+]
 
-# Define the set of Inner London boroughs
+# Columns that must be converted from text to numbers
+NUMERIC_COLUMNS = [
+    "latitude",
+    "longitude",
+    "minimum_nights",
+    "availability_365",
+    "number_of_reviews",
+    "number_of_reviews_ltm",
+    "estimated_occupancy_l365d",
+]
+
+# Columns kept in the final table
+OUTPUT_COLUMNS = [
+    "data_date",
+    "listing_id",
+    "borough",
+    "room_type",
+    "is_entire_home",
+    "is_inner_london",
+    "price",
+    "last_review",
+    *NUMERIC_COLUMNS,
+]
+
+# Boroughs treated as Inner London
 INNER_LONDON_BOROUGHS = {
     "City of London",
     "Camden",
@@ -121,157 +143,57 @@ INNER_LONDON_BOROUGHS = {
     "Westminster",
 }
 
-inner_london_keys = {
-    borough.replace("&", "and").casefold()
-    for borough in INNER_LONDON_BOROUGHS
-}
 
-
-# Read and clean one Listings file
-def read_listings_file(file_url, data_date):
+def read_listings_file(url, data_date):
+    # Read only the needed columns, all as text to avoid type-guessing errors
     df = pd.read_csv(
-        file_url,
-        compression="gzip",
+        url,
         usecols=lambda column: column in LISTING_COLUMNS,
         dtype="string",
-        low_memory=False,
     )
 
-    optional_columns = [
-        "id",
-        "listing_url",
-        "last_scraped",
-        "neighbourhood_cleansed",
-        "room_type",
-        "latitude",
-        "longitude",
-        "minimum_nights",
-        "availability_365",
-        "number_of_reviews",
-        "number_of_reviews_ltm",
-        "last_review",
-        "price",
-        "estimated_occupancy_l365d",
-        "estimated_occupancy_l365",
-    ]
+    # Add any column missing from this snapshot as empty values
+    df = df.reindex(columns=LISTING_COLUMNS, fill_value=pd.NA)
 
-    for column in optional_columns:
-        if column not in df.columns:
-            df[column] = pd.NA
-
-    url_id = df["listing_url"].str.extract(
-        r"/rooms/(\d+)",
-        expand=False,
-    ).astype("string")
-
-    raw_id = (
-        df["id"]
-        .astype("string")
-        .str.replace(r"\.0$", "", regex=True)
+    # Use clearer column names
+    df = df.rename(
+        columns={"id": "listing_id", "neighbourhood_cleansed": "borough"}
     )
 
-    df["listing_id"] = url_id.fillna(raw_id)
+    # Record which snapshot each row comes from
     df["data_date"] = data_date
 
-    df["borough"] = (
-        df["neighbourhood_cleansed"]
-        .astype("string")
-        .str.strip()
+    # Flag entire-home listings and Inner London boroughs
+    df["is_entire_home"] = df["room_type"].eq("Entire home/apt").fillna(False)
+    df["is_inner_london"] = df["borough"].isin(INNER_LONDON_BOROUGHS)
+
+    # Fill the newer occupancy column from the older one where it is missing
+    df["estimated_occupancy_l365d"] = df["estimated_occupancy_l365d"].fillna(
+        df["estimated_occupancy_l365"]
     )
 
-    df["room_type"] = (
-        df["room_type"]
-        .astype("string")
-        .str.strip()
-    )
-
-    df["is_entire_home"] = (
-        df["room_type"]
-        .str.casefold()
-        .eq("entire home/apt")
-        .fillna(False)
-    )
-
-    borough_key = (
-        df["borough"]
-        .str.replace("&", "and", regex=False)
-        .str.casefold()
-    )
-
-    df["is_inner_london"] = borough_key.isin(
-        inner_london_keys
-    )
-
-    df["estimated_occupancy_l365d"] = (
-        df["estimated_occupancy_l365d"]
-        .fillna(df["estimated_occupancy_l365"])
-    )
-
+    # Strip symbols such as "$" and "," then convert to a number
     df["price"] = pd.to_numeric(
-        df["price"].str.replace(
-            r"[^\d.\-]",
-            "",
-            regex=True,
-        ),
+        df["price"].str.replace(r"[^\d.\-]", "", regex=True),
         errors="coerce",
     )
 
-    numeric_columns = [
-        "latitude",
-        "longitude",
-        "minimum_nights",
-        "availability_365",
-        "number_of_reviews",
-        "number_of_reviews_ltm",
-        "estimated_occupancy_l365d",
-    ]
+    # Convert the remaining numeric columns
+    df[NUMERIC_COLUMNS] = df[NUMERIC_COLUMNS].apply(pd.to_numeric, errors="coerce")
 
-    for column in numeric_columns:
-        df[column] = pd.to_numeric(
-            df[column],
-            errors="coerce",
-        )
+    # Convert the last review date
+    df["last_review"] = pd.to_datetime(df["last_review"], errors="coerce")
 
-    df["last_review"] = pd.to_datetime(
-        df["last_review"],
-        errors="coerce",
-    )
+    # Drop rows without an ID and duplicate listings
+    df = df.dropna(subset=["listing_id"]).drop_duplicates(subset="listing_id")
 
-    df = df.loc[df["listing_id"].notna()]
-    df = df.drop_duplicates(subset="listing_id")
-
-    output_columns = [
-        "data_date",
-        "listing_id",
-        "borough",
-        "room_type",
-        "is_entire_home",
-        "is_inner_london",
-        "latitude",
-        "longitude",
-        "price",
-        "minimum_nights",
-        "availability_365",
-        "number_of_reviews",
-        "number_of_reviews_ltm",
-        "last_review",
-        "estimated_occupancy_l365d",
-    ]
-
-    return df[output_columns]
+    return df[OUTPUT_COLUMNS]
 
 
 listing_files = files.loc[files["kind"].eq("listings")]
 
-listing_parts = []
-
-for row in listing_files.itertuples(index=False):
-    listing_parts.append(
-        read_listings_file(row.url, row.data_date)
-    )
-
 listings_all = pd.concat(
-    listing_parts,
+    [read_listings_file(row.url, row.data_date) for row in listing_files.itertuples()],
     ignore_index=True,
 )
 
