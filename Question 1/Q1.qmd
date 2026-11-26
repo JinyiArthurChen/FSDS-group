@@ -1,14 +1,18 @@
 ---
-title: "Q1: Is Airbnb Out of Control in London?"
-format:
-  pdf:
-    toc: true
-    number-sections: true
-jupyter: python3
+title: "Is Airbnb out of control in London?"
+author: "Jinyi Chen"
+date: last-modified
+#bibliography: bio.bib
+#csl: harvard-cite-them-right.csl
 execute:
-  echo: true
-  warning: false
-  message: false
+  echo: false
+  #cache: true
+format:
+  html:
+    toc: true
+  pdf:
+    papersize: a4
+    mainfont: Spectral
 ---
 
 ```{python}
@@ -84,6 +88,25 @@ if missing_kinds:
     )
 
 files.groupby("kind").size()
+
+sns.set_theme(style="whitegrid")
+
+CALENDAR_URL = (
+    BASE_URL + "20260917-London-calendar.csv.gz"
+)
+REVIEWS_URL = (
+    BASE_URL + "20260917-London-reviews.csv.gz"
+)
+GEOJSON_URL = (
+    BASE_URL + "London-neighbourhoods.geojson"
+)
+
+BASE_DATE = pd.Timestamp("2026-09-17")
+
+neighbourhoods = gpd.read_file(GEOJSON_URL)
+
+print(neighbourhoods.columns.tolist())
+display(neighbourhoods.head())
 ```
 
 ```{python}
@@ -333,3 +356,343 @@ calendar_all.head()
 ```
 
 ```{python}
+INNER_BOROUGHS = {
+    "City of London",
+    "Camden",
+    "Greenwich",
+    "Hackney",
+    "Hammersmith and Fulham",
+    "Islington",
+    "Kensington and Chelsea",
+    "Lambeth",
+    "Lewisham",
+    "Newham",
+    "Southwark",
+    "Tower Hamlets",
+    "Wandsworth",
+    "Westminster",
+}
+
+AREA_ALIASES = {
+    "city of westminster": "westminster",
+}
+
+def normalise_area(values):
+    values = (
+        values.astype("string")
+        .str.strip()
+        .str.replace("&", "and", regex=False)
+        .str.casefold()
+        .str.replace(r"\s+", " ", regex=True)
+    )
+
+    return values.map(
+        lambda value: AREA_ALIASES.get(value, value)
+        if pd.notna(value)
+        else value
+    )
+
+inner_area_keys = set(
+    normalise_area(pd.Series(list(INNER_BOROUGHS))).dropna()
+)
+
+area_name_candidates = [
+    "neighbourhood",
+    "neighbourhood_cleansed",
+    "name",
+    "NAME",
+]
+
+geo_area_column = next(
+    (
+        column
+        for column in area_name_candidates
+        if column in neighbourhoods.columns
+    ),
+    None,
+)
+
+if geo_area_column is None:
+    raise ValueError(
+        "Area-name column not found. Check neighbourhoods.columns "
+        "and set geo_area_column manually."
+    )
+
+neighbourhoods["borough"] = (
+    neighbourhoods[geo_area_column].astype("string").str.strip()
+)
+neighbourhoods["area_key"] = normalise_area(
+    neighbourhoods["borough"]
+)
+
+borough_boundaries = (
+    neighbourhoods[["borough", "area_key", "geometry"]]
+    .dropna(subset=["area_key"])
+    .dissolve(
+        by="area_key",
+        aggfunc={"borough": "first"},
+    )
+    .reset_index()
+)
+
+inner_boundaries = borough_boundaries.loc[
+    borough_boundaries["area_key"].isin(inner_area_keys)
+].copy()
+
+print("Inner London areas in GeoJSON:", len(inner_boundaries))
+```
+
+
+```{python}
+history = listings_all.copy()
+
+history["data_date"] = pd.to_datetime(
+    history["data_date"],
+    errors="coerce",
+)
+history["listing_id"] = history["listing_id"].astype("string")
+history["borough"] = history["borough"].astype("string").str.strip()
+history["area_key"] = normalise_area(history["borough"])
+
+if not pd.api.types.is_bool_dtype(history["is_entire_home"]):
+    history["is_entire_home"] = (
+        history["is_entire_home"]
+        .astype("string")
+        .str.strip()
+        .str.casefold()
+        .isin(["true", "t", "1", "yes"])
+    )
+else:
+    history["is_entire_home"] = (
+        history["is_entire_home"].fillna(False)
+    )
+
+history["minimum_nights"] = pd.to_numeric(
+    history["minimum_nights"],
+    errors="coerce",
+)
+
+history = history.dropna(
+    subset=["data_date", "listing_id", "area_key"]
+)
+
+history = history.drop_duplicates(
+    subset=["data_date", "listing_id"]
+)
+
+listing_area_keys = set(history["area_key"].dropna())
+boundary_area_keys = set(borough_boundaries["area_key"].dropna())
+
+print(
+    "Listing areas without a GeoJSON match:",
+    sorted(listing_area_keys - boundary_area_keys),
+)
+print(
+    "GeoJSON areas without a listing match:",
+    sorted(boundary_area_keys - listing_area_keys),
+)
+```
+
+```{python}
+history = listings_all.copy()
+
+history["data_date"] = pd.to_datetime(
+    history["data_date"],
+    errors="coerce",
+)
+history["listing_id"] = history["listing_id"].astype("string")
+history["borough"] = history["borough"].astype("string").str.strip()
+history["area_key"] = normalise_area(history["borough"])
+
+if not pd.api.types.is_bool_dtype(history["is_entire_home"]):
+    history["is_entire_home"] = (
+        history["is_entire_home"]
+        .astype("string")
+        .str.strip()
+        .str.casefold()
+        .isin(["true", "t", "1", "yes"])
+    )
+else:
+    history["is_entire_home"] = (
+        history["is_entire_home"].fillna(False)
+    )
+
+history["minimum_nights"] = pd.to_numeric(
+    history["minimum_nights"],
+    errors="coerce",
+)
+
+history = history.dropna(
+    subset=["data_date", "listing_id", "area_key"]
+)
+
+history = history.drop_duplicates(
+    subset=["data_date", "listing_id"]
+)
+
+listing_area_keys = set(history["area_key"].dropna())
+boundary_area_keys = set(borough_boundaries["area_key"].dropna())
+
+print(
+    "Listing areas without a GeoJSON match:",
+    sorted(listing_area_keys - boundary_area_keys),
+)
+print(
+    "GeoJSON areas without a listing match:",
+    sorted(boundary_area_keys - listing_area_keys),
+)
+```
+
+```{python}
+history_total = (
+    history.groupby("data_date", as_index=False)
+    .agg(
+        listings=("listing_id", "nunique"),
+        entire_home_listings=("is_entire_home", "sum"),
+    )
+    .sort_values("data_date")
+)
+
+display(history_total)
+
+fig, ax = plt.subplots(figsize=(10, 5))
+
+sns.lineplot(
+    data=history_total,
+    x="data_date",
+    y="listings",
+    marker="o",
+    label="All listing types",
+    ax=ax,
+)
+
+sns.lineplot(
+    data=history_total,
+    x="data_date",
+    y="entire_home_listings",
+    marker="o",
+    label="Entire home/apt",
+    ax=ax,
+)
+
+ax.set(
+    title="Airbnb listings in London over time",
+    xlabel="Listings data date",
+    ylabel="Number of listing records",
+)
+ax.tick_params(axis="x", rotation=45)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+history_by_borough = (
+    history.groupby(
+        ["data_date", "borough", "area_key"],
+        as_index=False,
+    )
+    .agg(
+        listings=("listing_id", "nunique"),
+        entire_home_listings=("is_entire_home", "sum"),
+        entire_home_share=("is_entire_home", "mean"),
+    )
+)
+
+inner_history = history_by_borough.loc[
+    history_by_borough["area_key"].isin(inner_area_keys)
+].copy()
+
+latest_date = inner_history["data_date"].max()
+
+top_boroughs = (
+    inner_history.loc[inner_history["data_date"].eq(latest_date)]
+    .nlargest(8, "listings")["borough"]
+    .tolist()
+)
+
+fig, ax = plt.subplots(figsize=(11, 6))
+
+sns.lineplot(
+    data=inner_history.loc[
+        inner_history["borough"].isin(top_boroughs)
+    ],
+    x="data_date",
+    y="listings",
+    hue="borough",
+    marker="o",
+    ax=ax,
+)
+
+ax.set(
+    title="Listing growth in the eight largest inner London boroughs",
+    xlabel="Listings data date",
+    ylabel="Number of listing records",
+)
+ax.tick_params(axis="x", rotation=45)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+selected_dates_all = (
+    history["data_date"].drop_duplicates().sort_values().tolist()
+)
+
+selected_indices = np.linspace(
+    0,
+    len(selected_dates_all) - 1,
+    num=min(3, len(selected_dates_all)),
+).round().astype(int)
+
+selected_dates = [
+    selected_dates_all[index]
+    for index in selected_indices
+]
+
+map_history = history_by_borough.loc[
+    history_by_borough["data_date"].isin(selected_dates)
+    & history_by_borough["area_key"].isin(inner_area_keys)
+]
+
+max_listings = max(1, int(map_history["listings"].max()))
+
+fig, axes = plt.subplots(
+    1,
+    len(selected_dates),
+    figsize=(5 * len(selected_dates), 6),
+    squeeze=False,
+)
+
+for index, (ax, data_date) in enumerate(
+    zip(axes[0], selected_dates)
+):
+    counts = history_by_borough.loc[
+        history_by_borough["data_date"].eq(data_date),
+        ["area_key", "listings"],
+    ]
+
+    map_data = inner_boundaries.merge(
+        counts,
+        on="area_key",
+        how="left",
+    )
+    map_data["listings"] = map_data["listings"].fillna(0)
+
+    map_data.plot(
+        column="listings",
+        cmap="OrRd",
+        vmin=0,
+        vmax=max_listings,
+        edgecolor="white",
+        linewidth=0.4,
+        legend=(index == len(selected_dates) - 1),
+        ax=ax,
+    )
+
+    ax.set_title(pd.Timestamp(data_date).strftime("%d %b %Y"))
+    ax.set_axis_off()
+
+fig.suptitle("Airbnb listings in inner London boroughs", y=0.98)
+plt.tight_layout()
+plt.show()
+```
