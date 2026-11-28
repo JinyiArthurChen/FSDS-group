@@ -17,6 +17,7 @@ format:
 
 ```{python}
 # Import packages
+import io
 import re
 import numpy as np
 import pandas as pd
@@ -375,6 +376,8 @@ INNER_BOROUGHS = {
 
 AREA_ALIASES = {
     "city of westminster": "westminster",
+    "kingston": "kingston upon thames",
+    "richmond": "richmond upon thames",
 }
 
 def normalise_area(values):
@@ -435,63 +438,22 @@ borough_boundaries = (
     .reset_index()
 )
 
-inner_boundaries = borough_boundaries.loc[
-    borough_boundaries["area_key"].isin(inner_area_keys)
-].copy()
+london_area_keys = set(borough_boundaries["area_key"].dropna())
+outer_area_keys = london_area_keys - inner_area_keys
 
-print("Inner London areas in GeoJSON:", len(inner_boundaries))
-```
-
-
-```{python}
-history = listings_all.copy()
-
-history["data_date"] = pd.to_datetime(
-    history["data_date"],
-    errors="coerce",
-)
-history["listing_id"] = history["listing_id"].astype("string")
-history["borough"] = history["borough"].astype("string").str.strip()
-history["area_key"] = normalise_area(history["borough"])
-
-if not pd.api.types.is_bool_dtype(history["is_entire_home"]):
-    history["is_entire_home"] = (
-        history["is_entire_home"]
-        .astype("string")
-        .str.strip()
-        .str.casefold()
-        .isin(["true", "t", "1", "yes"])
-    )
-else:
-    history["is_entire_home"] = (
-        history["is_entire_home"].fillna(False)
+if (
+    len(london_area_keys) != 33
+    or len(inner_area_keys & london_area_keys) != 14
+    or len(outer_area_keys) != 19
+):
+    raise ValueError(
+        "Expected all 33 London boroughs: 14 Inner and 19 Outer. "
+        "Check the GeoJSON names and area aliases."
     )
 
-history["minimum_nights"] = pd.to_numeric(
-    history["minimum_nights"],
-    errors="coerce",
-)
-
-history = history.dropna(
-    subset=["data_date", "listing_id", "area_key"]
-)
-
-history = history.drop_duplicates(
-    subset=["data_date", "listing_id"]
-)
-
-listing_area_keys = set(history["area_key"].dropna())
-boundary_area_keys = set(borough_boundaries["area_key"].dropna())
-
-print(
-    "Listing areas without a GeoJSON match:",
-    sorted(listing_area_keys - boundary_area_keys),
-)
-print(
-    "GeoJSON areas without a listing match:",
-    sorted(boundary_area_keys - listing_area_keys),
-)
+print("London boroughs in GeoJSON:", len(london_area_keys))
 ```
+
 
 ```{python}
 history = listings_all.copy()
@@ -634,50 +596,54 @@ plt.show()
 ```
 
 ```{python}
-selected_dates_all = (
-    history["data_date"].drop_duplicates().sort_values().tolist()
+annual_snapshot_dates = (
+    history.loc[
+        history["data_date"].dt.year.between(2022, 2026),
+        ["data_date"],
+    ]
+    .drop_duplicates()
+    .assign(year=lambda frame: frame["data_date"].dt.year)
+    .sort_values("data_date")
+    .groupby("year", as_index=False)
+    .tail(1)
+    .sort_values("year")
 )
 
-selected_indices = np.linspace(
-    0,
-    len(selected_dates_all) - 1,
-    num=min(3, len(selected_dates_all)),
-).round().astype(int)
+missing_years = set(range(2022, 2027)) - set(annual_snapshot_dates["year"])
+if missing_years:
+    raise ValueError(
+        "No listings snapshot found for: "
+        + ", ".join(str(year) for year in sorted(missing_years))
+    )
 
-selected_dates = [
-    selected_dates_all[index]
-    for index in selected_indices
-]
-
-map_history = history_by_borough.loc[
-    history_by_borough["data_date"].isin(selected_dates)
-    & history_by_borough["area_key"].isin(inner_area_keys)
-]
-
-max_listings = max(1, int(map_history["listings"].max()))
-
-fig, axes = plt.subplots(
-    1,
-    len(selected_dates),
-    figsize=(5 * len(selected_dates), 6),
-    squeeze=False,
+yearly_history = history.merge(
+    annual_snapshot_dates,
+    on="data_date",
+    how="inner",
 )
 
-for index, (ax, data_date) in enumerate(
-    zip(axes[0], selected_dates)
-):
-    counts = history_by_borough.loc[
-        history_by_borough["data_date"].eq(data_date),
+yearly_borough = (
+    yearly_history.assign(year=lambda frame: frame["data_date"].dt.year)
+    .groupby(["year", "area_key"], as_index=False)
+    .agg(listings=("listing_id", "nunique"))
+)
+
+max_listings = max(1, int(yearly_borough["listings"].max()))
+fig, axes = plt.subplots(2, 3, figsize=(15, 10))
+axes = axes.ravel()
+
+for index, year in enumerate(range(2022, 2027)):
+    ax = axes[index]
+    counts = yearly_borough.loc[
+        yearly_borough["year"].eq(year),
         ["area_key", "listings"],
     ]
-
-    map_data = inner_boundaries.merge(
+    map_data = borough_boundaries.merge(
         counts,
         on="area_key",
         how="left",
     )
     map_data["listings"] = map_data["listings"].fillna(0)
-
     map_data.plot(
         column="listings",
         cmap="OrRd",
@@ -685,14 +651,260 @@ for index, (ax, data_date) in enumerate(
         vmax=max_listings,
         edgecolor="white",
         linewidth=0.4,
-        legend=(index == len(selected_dates) - 1),
+        legend=(index == 4),
+        legend_kwds={"label": "Listings per borough"},
         ax=ax,
     )
-
-    ax.set_title(pd.Timestamp(data_date).strftime("%d %b %Y"))
+    snapshot_date = annual_snapshot_dates.loc[
+        annual_snapshot_dates["year"].eq(year), "data_date"
+    ].iloc[0]
+    ax.set_title(f"{year} ({snapshot_date:%d %b})")
     ax.set_axis_off()
 
-fig.suptitle("Airbnb listings in inner London boroughs", y=0.98)
+axes[-1].set_axis_off()
+fig.suptitle("Airbnb listings across all London boroughs, 2022-2026", y=0.98)
+plt.tight_layout()
+plt.show()
+```
+
+## Listings and housing stock
+
+The maps retain the existing Airbnb neighbourhood GeoJSON, dissolved to boroughs. Its 33 areas are cross-checked against the Greater London Authority's [Statistical GIS Boundary Files for London](https://data.london.gov.uk/dataset/statistical-gis-boundary-files-for-london-20od9); the Inner/Outer grouping follows the London Plan's [borough classification](https://www.london.gov.uk/publications/annex-2-inner-and-outer-london-boroughs).
+
+Table 100 provides dwelling totals for each local authority. The ODS workbook is read by year so the 2022-2025 housing-stock change can be compared with listings; the 2026 snapshot is compared with the latest available 2025 stock estimate.
+
+```{python}
+HOUSING_STOCK_URL = (
+    "https://assets.publishing.service.gov.uk/media/"
+    "6a0dcbb05c3c79da61662e38/LiveTable100.ods"
+)
+
+housing_workbook = pd.ExcelFile(
+    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
+    engine="odf",
+)
+
+
+def read_housing_stock(year):
+    raw = pd.read_excel(
+        housing_workbook,
+        sheet_name=str(year),
+        header=None,
+    )
+
+    header_row = next(
+        (
+            index
+            for index, row in raw.iterrows()
+            if row.astype("string")
+            .str.strip()
+            .str.casefold()
+            .eq("area")
+            .any()
+            and row.astype("string")
+            .str.strip()
+            .str.casefold()
+            .eq("total")
+            .any()
+        ),
+        None,
+    )
+
+    if header_row is None:
+        raise ValueError(f"Could not find the Table 100 header for {year}.")
+
+    headers = (
+        raw.iloc[header_row]
+        .astype("string")
+        .str.strip()
+        .str.casefold()
+    )
+    area_index = headers[headers.eq("area")].index[0]
+    total_index = headers[headers.eq("total")].index[0]
+
+    stock = raw.iloc[header_row + 1 :, [area_index, total_index]].copy()
+    stock.columns = ["borough", "housing_stock"]
+    stock["borough"] = stock["borough"].astype("string").str.strip()
+    stock["area_key"] = normalise_area(stock["borough"])
+    stock["housing_stock"] = pd.to_numeric(
+        stock["housing_stock"],
+        errors="coerce",
+    )
+    stock["year"] = year
+    return stock.dropna(subset=["area_key", "housing_stock"])
+
+
+housing_stock = pd.concat(
+    [read_housing_stock(year) for year in (2022, 2025)],
+    ignore_index=True,
+)
+housing_stock = housing_stock.loc[
+    housing_stock["area_key"].isin(london_area_keys)
+].drop_duplicates(["year", "area_key"])
+
+for year in (2022, 2025):
+    matched_areas = set(
+        housing_stock.loc[housing_stock["year"].eq(year), "area_key"]
+    )
+    if matched_areas != london_area_keys:
+        raise ValueError(
+            f"Table 100 {year} does not match all 33 boroughs. "
+            f"Missing: {sorted(london_area_keys - matched_areas)}"
+        )
+
+listing_area_type = yearly_borough.assign(
+    london_area=lambda frame: np.where(
+        frame["area_key"].isin(inner_area_keys),
+        "Inner London",
+        "Outer London",
+    )
+)
+housing_area_type = housing_stock.assign(
+    london_area=lambda frame: np.where(
+        frame["area_key"].isin(inner_area_keys),
+        "Inner London",
+        "Outer London",
+    )
+)
+
+listing_totals = (
+    listing_area_type.loc[listing_area_type["year"].isin([2022, 2025])]
+    .groupby(["year", "london_area"], as_index=False)
+    .agg(listings=("listings", "sum"))
+)
+housing_totals = (
+    housing_area_type.groupby(["year", "london_area"], as_index=False)
+    .agg(housing_stock=("housing_stock", "sum"))
+)
+
+growth_rows = []
+for london_area in ("Inner London", "Outer London"):
+    area_listings = listing_totals.loc[
+        listing_totals["london_area"].eq(london_area)
+    ].set_index("year")["listings"]
+    area_housing = housing_totals.loc[
+        housing_totals["london_area"].eq(london_area)
+    ].set_index("year")["housing_stock"]
+    listing_growth = (area_listings.loc[2025] / area_listings.loc[2022] - 1) * 100
+    housing_growth = (area_housing.loc[2025] / area_housing.loc[2022] - 1) * 100
+    growth_rows.append(
+        {
+            "london_area": london_area,
+            "listing_growth_pct": listing_growth,
+            "housing_stock_growth_pct": housing_growth,
+            "growth_multiple": (
+                listing_growth / housing_growth
+                if housing_growth != 0
+                else np.nan
+            ),
+        }
+    )
+
+growth_comparison = pd.DataFrame(growth_rows)
+display(growth_comparison.round(2))
+
+growth_plot = growth_comparison.melt(
+    id_vars="london_area",
+    value_vars=["listing_growth_pct", "housing_stock_growth_pct"],
+    var_name="measure",
+    value_name="growth_pct",
+)
+growth_plot["measure"] = growth_plot["measure"].map(
+    {
+        "listing_growth_pct": "Listings",
+        "housing_stock_growth_pct": "Housing stock",
+    }
+)
+
+fig, ax = plt.subplots(figsize=(8, 5))
+sns.barplot(
+    data=growth_plot,
+    x="london_area",
+    y="growth_pct",
+    hue="measure",
+    ax=ax,
+)
+ax.set(
+    title="Listings and housing stock growth, 2022-2025",
+    xlabel="",
+    ylabel="Growth (%)",
+)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+latest_listings = yearly_borough.loc[
+    yearly_borough["year"].eq(2026),
+    ["area_key", "listings"],
+]
+housing_2025 = housing_stock.loc[
+    housing_stock["year"].eq(2025),
+    ["area_key", "housing_stock"],
+]
+
+listing_stock_ratio = borough_boundaries.merge(
+    latest_listings,
+    on="area_key",
+    how="left",
+).merge(
+    housing_2025,
+    on="area_key",
+    how="left",
+)
+listing_stock_ratio["listings"] = listing_stock_ratio["listings"].fillna(0)
+listing_stock_ratio["listings_pct_housing_stock"] = (
+    listing_stock_ratio["listings"]
+    / listing_stock_ratio["housing_stock"]
+    * 100
+)
+listing_stock_ratio["london_area"] = np.where(
+    listing_stock_ratio["area_key"].isin(inner_area_keys),
+    "Inner London",
+    "Outer London",
+)
+
+listing_stock_summary = (
+    listing_stock_ratio.groupby("london_area", as_index=False)
+    .agg(
+        listings=("listings", "sum"),
+        housing_stock=("housing_stock", "sum"),
+    )
+)
+listing_stock_summary["listings_pct_housing_stock"] = (
+    listing_stock_summary["listings"]
+    / listing_stock_summary["housing_stock"]
+    * 100
+)
+display(listing_stock_summary.round(2))
+
+fig, ax = plt.subplots(figsize=(9, 7))
+listing_stock_ratio.plot(
+    column="listings_pct_housing_stock",
+    cmap="YlOrRd",
+    edgecolor="white",
+    linewidth=0.4,
+    legend=True,
+    legend_kwds={"label": "2026 listings as % of 2025 dwellings"},
+    ax=ax,
+)
+ax.set_title("Airbnb listings as a share of dwelling stock by borough")
+ax.set_axis_off()
+plt.tight_layout()
+plt.show()
+
+fig, ax = plt.subplots(figsize=(7, 5))
+bars = ax.bar(
+    listing_stock_summary["london_area"],
+    listing_stock_summary["listings_pct_housing_stock"],
+    color=["#b84a3a", "#e5a84b"],
+)
+ax.bar_label(bars, fmt="%.2f%%", padding=3)
+ax.set(
+    title="2026 listings / 2025 dwelling stock",
+    xlabel="",
+    ylabel="Listings as % of dwellings",
+)
 plt.tight_layout()
 plt.show()
 ```
