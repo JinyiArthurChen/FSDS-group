@@ -1,6 +1,6 @@
 ---
 title: "Is Airbnb out of control in London?"
-author: "Jinyi Chen"
+author: "Jinyi Chen; Caifu Zhang; Victoria"
 date: last-modified
 execute:
   echo: true
