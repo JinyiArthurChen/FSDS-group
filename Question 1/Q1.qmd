@@ -2,358 +2,113 @@
 title: "Is Airbnb out of control in London?"
 author: "Jinyi Chen"
 date: last-modified
-#bibliography: bio.bib
-#csl: harvard-cite-them-right.csl
 execute:
-  echo: false
-  #cache: true
+  echo: true
+  freeze: true
 format:
   html:
+    code-copy: true
+    code-link: true
     toc: true
+    toc-title: On this page
+    toc-depth: 2
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
   pdf:
+    include-in-header:
+      text: |
+        \addtokomafont{disposition}{\rmfamily}
     papersize: a4
     mainfont: Spectral
+    sansfont: "Roboto Flex"
+    monofont: "Liberation Mono"
+    geometry:
+      - top=25mm
+      - left=40mm
+      - right=30mm
+      - bottom=25mm
+      - heightrounded
+    toc: false
+    number-sections: false
+    colorlinks: true
+    highlight-style: github
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+      format_version: '1.0'
+      jupytext_version: 1.15.2
+  kernelspec:
+    display_name: Python 3 (ipykernel)
+    language: python
+    name: python3
 ---
 
 ```{python}
-# Import packages
 import io
 import re
 import numpy as np
 import pandas as pd
-from urllib.parse import urljoin
 from urllib.request import urlopen
 import geopandas as gpd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# Define Base URL for data files
 BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
+GEOJSON_URL = BASE_URL + "London-neighbourhoods.geojson"
 
-# Read the HTML content of the base URL
-html = urlopen(BASE_URL, timeout=60).read().decode(
-    "utf-8",
-    errors="replace",
-)
-
-# Define filename pattern to match the data files
-pattern = re.compile(
-    r"(?P<filename>"
-    r"(?P<date>\d{4}-?\d{2}-?\d{2})"
-    r"-London-"
-    r"(?P<kind>listings|reviews|calendar)"
-    r"\.csv\.gz"
-    r")",
-    flags=re.IGNORECASE,
-)
-
-# Extract file records from the HTML content
-file_records = []
-
-for match in pattern.finditer(html):
-    filename = match.group("filename")
-    date_text = match.group("date").replace("-", "")
-
-    data_date = pd.to_datetime(
-        date_text,
-        format="%Y%m%d",
-        errors="coerce",
+listing_index = urlopen(BASE_URL).read().decode("utf-8")
+listing_files = [
+    (
+        filename,
+        pd.to_datetime(
+            re.match(r"\d{4}-?\d{2}-?\d{2}", filename)
+            .group()
+            .replace("-", ""),
+            format="%Y%m%d",
+            errors="coerce",
+        ),
     )
-
-    if pd.isna(data_date):
-        continue
-
-    file_records.append(
-        {
-            "date": date_text,
-            "data_date": data_date,
-            "kind": match.group("kind").lower(),
-            "url": urljoin(BASE_URL, filename),
-        }
-    )
-
-# Create a DataFrame of the file records, ensuring uniqueness and sorting
-files = (
-    pd.DataFrame(file_records)
-    .drop_duplicates(subset=["data_date", "kind"])
-    .sort_values(["data_date", "kind"])
-    .reset_index(drop=True)
-)
-
-required_kinds = {"listings", "reviews", "calendar"}
-missing_kinds = required_kinds - set(files["kind"])
-
-if missing_kinds:
-    raise ValueError(
-        "Missing file types: " + ", ".join(sorted(missing_kinds))
-    )
-
-files.groupby("kind").size()
-
-sns.set_theme(style="whitegrid")
-
-CALENDAR_URL = (
-    BASE_URL + "20260917-London-calendar.csv.gz"
-)
-REVIEWS_URL = (
-    BASE_URL + "20260917-London-reviews.csv.gz"
-)
-GEOJSON_URL = (
-    BASE_URL + "London-neighbourhoods.geojson"
-)
-
-BASE_DATE = pd.Timestamp("2026-09-17")
-
-neighbourhoods = gpd.read_file(GEOJSON_URL)
-
-print(neighbourhoods.columns.tolist())
-display(neighbourhoods.head())
-```
-
-```{python}
-# Define the columns to be used from the listings files
-LISTING_COLUMNS = [
-    "id",
-    "neighbourhood_cleansed",
-    "room_type",
-    "latitude",
-    "longitude",
-    "minimum_nights",
-    "availability_365",
-    "number_of_reviews",
-    "number_of_reviews_ltm",
-    "last_review",
-    "price",
-    "estimated_occupancy_l365d",
-    "estimated_occupancy_l365",
+    for filename in sorted(set(re.findall(
+        r"\d{4}-?\d{2}-?\d{2}-London-listings\.csv\.gz",
+        listing_index,
+    )))
 ]
 
-# Columns that must be converted from text to numbers
-NUMERIC_COLUMNS = [
-    "latitude",
-    "longitude",
-    "minimum_nights",
-    "availability_365",
-    "number_of_reviews",
-    "number_of_reviews_ltm",
-    "estimated_occupancy_l365d",
-]
 
-# Columns kept in the final table
-OUTPUT_COLUMNS = [
-    "data_date",
-    "listing_id",
-    "borough",
-    "room_type",
-    "is_entire_home",
-    "is_inner_london",
-    "price",
-    "last_review",
-    *NUMERIC_COLUMNS,
-]
+def read_listings_file(filename, data_date):
+    listings = pd.read_csv(
+        BASE_URL + filename,
+        usecols=lambda column: column in {
+            "id",
+            "neighbourhood_cleansed",
+            "room_type",
+        },
+        dtype={"id": "string"},
+    ).reindex(
+        columns=["id", "neighbourhood_cleansed", "room_type"]
+    ).rename(columns={
+        "id": "listing_id",
+        "neighbourhood_cleansed": "borough",
+    })
+    listings["data_date"] = data_date
+    listings["is_entire_home"] = listings["room_type"].eq("Entire home/apt")
+    return listings.dropna(subset=["listing_id"]).drop_duplicates("listing_id")[
+        ["data_date", "listing_id", "borough", "is_entire_home"]
+    ]
 
-# Boroughs treated as Inner London
-INNER_LONDON_BOROUGHS = {
-    "City of London",
-    "Camden",
-    "Greenwich",
-    "Hackney",
-    "Hammersmith and Fulham",
-    "Islington",
-    "Kensington and Chelsea",
-    "Lambeth",
-    "Lewisham",
-    "Newham",
-    "Southwark",
-    "Tower Hamlets",
-    "Wandsworth",
-    "Westminster",
-}
-
-
-def read_listings_file(url, data_date):
-    # Read only the needed columns, all as text to avoid type-guessing errors
-    df = pd.read_csv(
-        url,
-        usecols=lambda column: column in LISTING_COLUMNS,
-        dtype="string",
-    )
-
-    # Add any column missing from this snapshot as empty values
-    df = df.reindex(columns=LISTING_COLUMNS, fill_value=pd.NA)
-
-    # Use clearer column names
-    df = df.rename(
-        columns={"id": "listing_id", "neighbourhood_cleansed": "borough"}
-    )
-
-    # Record which snapshot each row comes from
-    df["data_date"] = data_date
-
-    # Flag entire-home listings and Inner London boroughs
-    df["is_entire_home"] = df["room_type"].eq("Entire home/apt").fillna(False)
-    df["is_inner_london"] = df["borough"].isin(INNER_LONDON_BOROUGHS)
-
-    # Fill the newer occupancy column from the older one where it is missing
-    df["estimated_occupancy_l365d"] = df["estimated_occupancy_l365d"].fillna(
-        df["estimated_occupancy_l365"]
-    )
-
-    # Strip symbols such as "$" and "," then convert to a number
-    df["price"] = pd.to_numeric(
-        df["price"].str.replace(r"[^\d.\-]", "", regex=True),
-        errors="coerce",
-    )
-
-    # Convert the remaining numeric columns
-    df[NUMERIC_COLUMNS] = df[NUMERIC_COLUMNS].apply(pd.to_numeric, errors="coerce")
-
-    # Convert the last review date
-    df["last_review"] = pd.to_datetime(df["last_review"], errors="coerce")
-
-    # Drop rows without an ID and duplicate listings
-    df = df.dropna(subset=["listing_id"]).drop_duplicates(subset="listing_id")
-
-    return df[OUTPUT_COLUMNS]
-
-
-listing_files = files.loc[files["kind"].eq("listings")]
 
 listings_all = pd.concat(
-    [read_listings_file(row.url, row.data_date) for row in listing_files.itertuples()],
+    [
+        read_listings_file(filename, data_date)
+        for filename, data_date in listing_files
+        if pd.notna(data_date)
+    ],
     ignore_index=True,
 )
-
-listings_all.head()
-```
-
-```{python}
-def read_reviews_file(url, data_date):
-    """Read one reviews file in chunks and summarise it per listing."""
-    summaries = []
-
-    # Read in chunks because reviews files are large
-    chunks = pd.read_csv(
-        url,
-        usecols=["listing_id", "date"],
-        dtype={"listing_id": "string"},
-        parse_dates=["date"],
-        chunksize=500_000,
-    )
-
-    for chunk in chunks:
-        # Drop rows with a missing ID or date
-        chunk = chunk.dropna(subset=["listing_id", "date"])
-
-        # Summarise this chunk per listing
-        summaries.append(
-            chunk.groupby("listing_id").agg(
-                reviews_in_file=("date", "size"),
-                first_review_date=("date", "min"),
-                last_review_date=("date", "max"),
-            )
-        )
-
-    # Sum the counts, take the earliest/latest dates
-    summary = (
-        pd.concat(summaries)
-        .groupby("listing_id")
-        .agg(
-            reviews_in_file=("reviews_in_file", "sum"),
-            first_review_date=("first_review_date", "min"),
-            last_review_date=("last_review_date", "max"),
-        )
-        .reset_index()
-    )
-
-    # Record which snapshot this summary comes from
-    summary["data_date"] = data_date
-    return summary
-
-
-# Read every reviews snapshot and stack the summaries
-review_files = files.loc[files["kind"].eq("reviews")]
-
-reviews_all = pd.concat(
-    [read_reviews_file(row.url, row.data_date) for row in review_files.itertuples()],
-    ignore_index=True,
-)
-
-reviews_all.head()
-```
-
-```{python}
-def read_calendar_file(url, data_date):
-    """Read one calendar file in chunks and summarise it per listing."""
-    wanted = {"listing_id", "date", "available", "minimum_nights"}
-    summaries = []
-
-    # Read in chunks because calendar files are very large
-    chunks = pd.read_csv(
-        url,
-        usecols=lambda column: column in wanted,  # minimum_nights may be absent
-        dtype={"listing_id": "string", "available": "string"},
-        parse_dates=["date"],
-        chunksize=1_000_000,
-    )
-
-    for chunk in chunks:
-        # Some snapshots have no minimum_nights column: fill with missing values
-        if "minimum_nights" not in chunk.columns:
-            chunk["minimum_nights"] = float("nan")
-
-        # Drop rows with a missing ID or date
-        chunk = chunk.dropna(subset=["listing_id", "date"])
-
-        # Convert availability to 1 (available) / 0 (not available);
-        # anything unrecognised becomes missing and is not counted
-        chunk["available_flag"] = chunk["available"].map(
-            {"t": 1, "true": 1, "f": 0, "false": 0}
-        )
-
-        # Summarise this chunk per listing
-        summaries.append(
-            chunk.groupby("listing_id").agg(
-                calendar_days=("date", "size"),
-                available_days=("available_flag", "sum"),
-                observed_availability_days=("available_flag", "count"),
-                calendar_minimum_nights=("minimum_nights", "min"),
-            )
-        )
-
-    # A listing can appear in several chunks, so combine the partial
-    # summaries: sum the counts, take the smallest minimum_nights
-    summary = (
-        pd.concat(summaries)
-        .groupby("listing_id")
-        .agg(
-            calendar_days=("calendar_days", "sum"),
-            available_days=("available_days", "sum"),
-            observed_availability_days=("observed_availability_days", "sum"),
-            calendar_minimum_nights=("calendar_minimum_nights", "min"),
-        )
-        .reset_index()
-    )
-
-    # Share of observed days that were available (0 / 0 gives NaN automatically)
-    summary["calendar_available_share"] = (
-        summary["available_days"] / summary["observed_availability_days"]
-    )
-
-    # Record which snapshot this summary comes from
-    summary["data_date"] = data_date
-    return summary
-
-
-# Read every calendar snapshot and stack the summaries
-calendar_files = files.loc[files["kind"].eq("calendar")]
-
-calendar_all = pd.concat(
-    [read_calendar_file(row.url, row.data_date) for row in calendar_files.itertuples()],
-    ignore_index=True,
-)
-
-calendar_all.head()
+neighbourhoods = gpd.read_file(GEOJSON_URL)
 ```
 
 ```{python}
@@ -399,31 +154,7 @@ inner_area_keys = set(
     normalise_area(pd.Series(list(INNER_BOROUGHS))).dropna()
 )
 
-area_name_candidates = [
-    "neighbourhood",
-    "neighbourhood_cleansed",
-    "name",
-    "NAME",
-]
-
-geo_area_column = next(
-    (
-        column
-        for column in area_name_candidates
-        if column in neighbourhoods.columns
-    ),
-    None,
-)
-
-if geo_area_column is None:
-    raise ValueError(
-        "Area-name column not found. Check neighbourhoods.columns "
-        "and set geo_area_column manually."
-    )
-
-neighbourhoods["borough"] = (
-    neighbourhoods[geo_area_column].astype("string").str.strip()
-)
+neighbourhoods["borough"] = neighbourhoods["neighbourhood"].str.strip()
 neighbourhoods["area_key"] = normalise_area(
     neighbourhoods["borough"]
 )
@@ -439,70 +170,13 @@ borough_boundaries = (
 )
 
 london_area_keys = set(borough_boundaries["area_key"].dropna())
-outer_area_keys = london_area_keys - inner_area_keys
-
-if (
-    len(london_area_keys) != 33
-    or len(inner_area_keys & london_area_keys) != 14
-    or len(outer_area_keys) != 19
-):
-    raise ValueError(
-        "Expected all 33 London boroughs: 14 Inner and 19 Outer. "
-        "Check the GeoJSON names and area aliases."
-    )
-
-print("London boroughs in GeoJSON:", len(london_area_keys))
 ```
 
 
 ```{python}
-history = listings_all.copy()
-
-history["data_date"] = pd.to_datetime(
-    history["data_date"],
-    errors="coerce",
-)
-history["listing_id"] = history["listing_id"].astype("string")
-history["borough"] = history["borough"].astype("string").str.strip()
+history = listings_all
 history["area_key"] = normalise_area(history["borough"])
 
-if not pd.api.types.is_bool_dtype(history["is_entire_home"]):
-    history["is_entire_home"] = (
-        history["is_entire_home"]
-        .astype("string")
-        .str.strip()
-        .str.casefold()
-        .isin(["true", "t", "1", "yes"])
-    )
-else:
-    history["is_entire_home"] = (
-        history["is_entire_home"].fillna(False)
-    )
-
-history["minimum_nights"] = pd.to_numeric(
-    history["minimum_nights"],
-    errors="coerce",
-)
-
-history = history.dropna(
-    subset=["data_date", "listing_id", "area_key"]
-)
-
-history = history.drop_duplicates(
-    subset=["data_date", "listing_id"]
-)
-
-listing_area_keys = set(history["area_key"].dropna())
-boundary_area_keys = set(borough_boundaries["area_key"].dropna())
-
-print(
-    "Listing areas without a GeoJSON match:",
-    sorted(listing_area_keys - boundary_area_keys),
-)
-print(
-    "GeoJSON areas without a listing match:",
-    sorted(boundary_area_keys - listing_area_keys),
-)
 ```
 
 ```{python}
@@ -555,8 +229,6 @@ history_by_borough = (
     )
     .agg(
         listings=("listing_id", "nunique"),
-        entire_home_listings=("is_entire_home", "sum"),
-        entire_home_share=("is_entire_home", "mean"),
     )
 )
 
@@ -669,7 +341,7 @@ plt.show()
 
 ## Listings and housing stock
 
-The maps retain the existing Airbnb neighbourhood GeoJSON, dissolved to boroughs. Its 33 areas are cross-checked against the Greater London Authority's [Statistical GIS Boundary Files for London](https://data.london.gov.uk/dataset/statistical-gis-boundary-files-for-london-20od9); the Inner/Outer grouping follows the London Plan's [borough classification](https://www.london.gov.uk/publications/annex-2-inner-and-outer-london-boroughs).
+The maps use the Airbnb neighbourhood GeoJSON, dissolved to boroughs. The Inner/Outer grouping follows the London Plan's [borough classification](https://www.london.gov.uk/publications/annex-2-inner-and-outer-london-boroughs).
 
 Table 100 provides dwelling totals for each local authority. The ODS workbook is read by year so the 2022-2025 housing-stock change can be compared with listings; the 2026 snapshot is compared with the latest available 2025 stock estimate.
 
