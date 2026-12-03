@@ -49,6 +49,7 @@ jupyter:
 ```{python}
 import io
 import re
+from urllib.error import URLError
 from urllib.request import urlopen
 import geopandas as gpd
 import matplotlib.pyplot as plt
@@ -121,9 +122,14 @@ listings_all = pd.concat(
     ignore_index=True,
 )
 neighbourhoods = gpd.read_file(GEOJSON_URL)
-with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
-    inner_outer_boundaries = gpd.read_file(io.BytesIO(response.read()))
-inner_outer_boundaries = inner_outer_boundaries.to_crs(neighbourhoods.crs)
+
+try:
+    with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
+        inner_outer_boundaries = gpd.read_file(io.BytesIO(response.read()))
+    inner_outer_boundaries = inner_outer_boundaries.to_crs(neighbourhoods.crs)
+except (URLError, TimeoutError):
+    inner_outer_boundaries = None
+    
 housing_workbook = pd.ExcelFile(
     io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
     engine="odf",
@@ -200,6 +206,9 @@ london_area_by_key.update(dict.fromkeys(outer_area_keys, "Outer London"))
 borough_boundaries["london_area"] = borough_boundaries["area_key"].map(
     london_area_by_key
 )
+
+if inner_outer_boundaries is None:
+    inner_outer_boundaries = borough_boundaries.dissolve(by="london_area")
 ```
 
 
@@ -210,98 +219,9 @@ history["area_key"] = normalise_area(history["borough"])
 
 ```
 
-```{python}
-history_total = (
-    history.groupby("data_date", as_index=False)
-    .agg(
-        listings=("listing_id", "nunique"),
-        entire_home_listings=("is_entire_home", "sum"),
-    )
-    .sort_values("data_date")
-)
+## Airbnb listings by borough over time
 
-display(history_total)
-
-fig, ax = plt.subplots(figsize=(10, 5))
-
-sns.lineplot(
-    data=history_total,
-    x="data_date",
-    y="listings",
-    marker="o",
-    label="All listing types",
-    ax=ax,
-)
-
-sns.lineplot(
-    data=history_total,
-    x="data_date",
-    y="entire_home_listings",
-    marker="o",
-    label="Entire home/apt",
-    ax=ax,
-)
-
-ax.set(
-    title="Airbnb listings in London over time",
-    xlabel="Listings data date",
-    ylabel="Number of listing records",
-)
-
-ax.tick_params(axis="x", rotation=45)
-
-plt.tight_layout()
-
-plt.show()
-```
-
-```{python}
-history_by_borough = (
-    history.groupby(
-        ["data_date", "borough", "area_key"],
-        as_index=False,
-    )
-    .agg(
-        listings=("listing_id", "nunique"),
-    )
-)
-
-inner_history = history_by_borough.loc[
-    history_by_borough["area_key"].isin(inner_area_keys)
-].copy()
-
-latest_date = inner_history["data_date"].max()
-
-top_boroughs = (
-    inner_history.loc[inner_history["data_date"].eq(latest_date)]
-    .nlargest(8, "listings")["borough"]
-    .tolist()
-)
-
-fig, ax = plt.subplots(figsize=(11, 6))
-
-sns.lineplot(
-    data=inner_history.loc[
-        inner_history["borough"].isin(top_boroughs)
-    ],
-    x="data_date",
-    y="listings",
-    hue="borough",
-    marker="o",
-    ax=ax,
-)
-
-ax.set(
-    title="Listing growth in the eight largest inner London boroughs",
-    xlabel="Listings data date",
-    ylabel="Number of listing records",
-)
-ax.tick_params(axis="x", rotation=45)
-
-plt.tight_layout()
-
-plt.show()
-```
+Each map uses the latest available snapshot for that year. All panels share the same colour scale, so changes in shading show changes in listing counts. The dark outlines mark the London Plan’s Inner and Outer London areas.
 
 ```{python}
 annual_snapshot_dates = (
@@ -337,43 +257,32 @@ yearly_borough = (
 )
 
 max_listings = max(1, int(yearly_borough["listings"].max()))
-fig, axes = plt.subplots(2, 3, figsize=(15, 10))
+fig, axes = plt.subplots(2, 3, figsize=(13, 8), layout="constrained")
 axes = axes.ravel()
 
-for index, year in enumerate(range(2022, 2027)):
-    ax = axes[index]
+for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
     counts = yearly_borough.loc[
-        yearly_borough["year"].eq(year),
-        ["area_key", "listings"],
+        yearly_borough["year"].eq(snapshot.year), ["area_key", "listings"]
     ]
-    map_data = borough_boundaries.merge(
-        counts,
-        on="area_key",
-        how="left",
-    )
+    map_data = borough_boundaries.merge(counts, on="area_key", how="left")
     map_data["listings"] = map_data["listings"].fillna(0)
     map_data.plot(
-        column="listings",
-        cmap="OrRd",
-        vmin=0,
-        vmax=max_listings,
-        edgecolor="white",
-        linewidth=0.4,
-        legend=(index == 4),
-        legend_kwds={"label": "Number of listings"},
-        ax=ax,
+        column="listings", cmap="OrRd", vmin=0, vmax=max_listings,
+        edgecolor="white", linewidth=0.4, ax=ax,
     )
-    snapshot_date = annual_snapshot_dates.loc[
-        annual_snapshot_dates["year"].eq(year), "data_date"
-    ].iloc[0]
-    ax.set_title(f"{year}")
+    inner_outer_boundaries.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
+    ax.set_title(f"{snapshot.year} · {snapshot.data_date:%d %b}")
     ax.set_axis_off()
 
 axes[-1].set_axis_off()
-fig.suptitle("Airbnb listings across all London boroughs, 2022-2026", y=0.98)
-
-plt.tight_layout()
-
+colour_scale = plt.cm.ScalarMappable(
+    cmap="OrRd", norm=plt.Normalize(vmin=0, vmax=max_listings)
+)
+fig.colorbar(
+    colour_scale, ax=axes.tolist(), orientation="horizontal",
+    shrink=0.55, label="Airbnb listings per borough",
+)
+fig.suptitle("Airbnb listings by London borough, 2022–2026")
 plt.show()
 ```
 
