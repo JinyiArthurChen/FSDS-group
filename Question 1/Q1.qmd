@@ -47,7 +47,7 @@ jupyter:
 ---
 
 ```{python}
-#Import required libraries
+# Import the libraries
 import io
 import re
 from itertools import combinations
@@ -58,8 +58,10 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm
 import pandas as pd
 import seaborn as sns
+```
 
-# Data source URLs
+```{python}
+# Public data sources used in the analysis
 BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
 
 GEOJSON_URL = BASE_URL + "London-neighbourhoods.geojson"
@@ -73,127 +75,6 @@ HOUSING_STOCK_URL = (
     "6a0dcbb05c3c79da61662e38/LiveTable100.ods"
 )
 
-# Fetch the directory listing HTML and extract sorted, deduplicated snapshot filenames
-listing_index = urlopen(BASE_URL).read().decode("utf-8")
-
-listing_files = [
-    (
-        filename,
-        pd.to_datetime(
-            re.match(r"\d{4}-?\d{2}-?\d{2}", filename)
-            .group()
-            .replace("-", ""),
-            format="%Y%m%d",
-            errors="coerce",
-        ),
-    )
-    for filename in sorted(set(re.findall(
-        r"\d{4}-?\d{2}-?\d{2}-London-listings\.csv\.gz",
-        listing_index,
-    )))
-]
-
-# Read Airbnb listings CSV, keeping only relevant columns and adding a flag for entire homes and apartments
-def read_listings_file(filename, data_date):
-    listings = pd.read_csv(
-        BASE_URL + filename,
-        usecols=lambda column: column in {
-            "id",
-            "neighbourhood_cleansed",
-            "room_type",
-        },
-        dtype={"id": "string"},
-    ).reindex(
-        columns=["id", "neighbourhood_cleansed", "room_type"]
-    ).rename(columns={
-        "id": "listing_id",
-        "neighbourhood_cleansed": "borough",
-    })
-    listings["data_date"] = data_date
-    listings["is_entire_home"] = listings["room_type"].eq("Entire home/apt")
-    return listings.dropna(subset=["listing_id"]).drop_duplicates("listing_id")[
-        ["data_date", "listing_id", "borough", "is_entire_home"]
-    ]
-
-# Combine all valid dated listing snapshots into a single DataFrame
-listings_all = pd.concat(
-    [
-        read_listings_file(filename, data_date)
-        for filename, data_date in listing_files
-        if pd.notna(data_date)
-    ],
-    ignore_index=True,
-)
-neighbourhoods = gpd.read_file(GEOJSON_URL)
-
-# Download zipped Inner/Outer London shapefile and align CRS with neighbourhoods
-try:
-    with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
-        inner_outer_boundaries = gpd.read_file(io.BytesIO(response.read()))
-    inner_outer_boundaries = inner_outer_boundaries.to_crs(neighbourhoods.crs)
-except (URLError, TimeoutError):
-    inner_outer_boundaries = None
-
-# Load the ODS housing stock workbook into memory using the ODF engine
-housing_workbook = pd.ExcelFile(
-    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
-    engine="odf",
-)
-```
-
-```{python}
-# Reusable percentage calculations for pandas Series.
-def percentage_of(part, total):
-    return part / total.where(total > 0) * 100
-
-# Calculate percentage growth
-def percentage_growth(start, end):
-    return (end / start.where(start > 0) - 1) * 100
-```
-
-```{python}
-# Plot a choropleth map of London boroughs
-def plot_borough_choropleth(ax, data, column, outlines, cmap="YlOrRd", **plot_options):
-    data.plot(
-        column=column, cmap=cmap, edgecolor="white", linewidth=0.4,
-        ax=ax, **plot_options,
-    )
-    outlines.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
-    ax.set_axis_off()
-```
-
-```{python}
-#  Calculate Jenks natural breaks for a small set of observations
-def jenks_breaks(values, max_classes=5):
-    """Return Jenks class upper bounds for a small set of observations."""
-    ordered_values = sorted(values.dropna())
-    if not ordered_values or max_classes < 1:
-        raise ValueError("Jenks breaks require valid values and at least one class.")
-
-    # Equal values must stay in the same class
-    possible_splits = [
-        index for index in range(1, len(ordered_values))
-        if ordered_values[index - 1] < ordered_values[index]
-    ]
-    number_of_classes = min(max_classes, len(possible_splits) + 1)
-
-    def within_class_error(splits):
-        edges = (0,) + splits + (len(ordered_values),)
-        error = 0
-        for start, end in zip(edges, edges[1:]):
-            group = ordered_values[start:end]
-            group_mean = sum(group) / len(group)
-            error += sum((value - group_mean) ** 2 for value in group)
-        return error
-
-    best_splits = min(
-        combinations(possible_splits, number_of_classes - 1),
-        key=within_class_error,
-    )
-    return [ordered_values[index - 1] for index in best_splits] + [ordered_values[-1]]
-```
-
-```{python}
 # Canonical set of Inner London boroughs
 INNER_BOROUGHS = {
     "City of London",
@@ -218,8 +99,10 @@ AREA_ALIASES = {
     "kingston": "kingston upon thames",
     "richmond": "richmond upon thames",
 }
+```
 
-# Function to normalise borough names for consistent matching
+```{python}
+# Apply the same borough matching rules to all datasets
 def normalise_area(values):
     values = (
         values.astype("string")
@@ -235,6 +118,149 @@ def normalise_area(values):
         else value
     )
 
+
+# Count each listing ID at most once per snapshot
+def read_listings_file(filename, data_date):
+    listings = pd.read_csv(
+        BASE_URL + filename,
+        usecols=["id", "neighbourhood_cleansed"],
+        dtype={"id": "string"},
+    ).rename(columns={"id": "listing_id", "neighbourhood_cleansed": "borough"})
+    listings["data_date"] = data_date
+    return listings.dropna(subset=["listing_id"]).drop_duplicates("listing_id")
+
+
+# Extract borough dwelling totals from one Table 100 worksheet
+def read_housing_stock(workbook, year):
+    raw = pd.read_excel(
+        workbook,
+        sheet_name=str(year),
+        header=None,
+    )
+
+    # Table 100 includes introductory rows before the Area and Total headers
+    labels = raw.apply(lambda column: column.astype("string").str.strip().str.casefold())
+    header_rows = labels.eq("area").any(axis=1) & labels.eq("total").any(axis=1)
+    header_row = labels.index[header_rows][0]
+    headers = labels.loc[header_row]
+    area_index = headers[headers.eq("area")].index[0]
+    total_index = headers[headers.eq("total")].index[0]
+
+    stock = raw.iloc[header_row + 1 :, [area_index, total_index]].copy()
+    stock.columns = ["borough", "housing_stock"]
+    stock["borough"] = stock["borough"].astype("string").str.strip()
+    stock["area_key"] = normalise_area(stock["borough"])
+    stock["housing_stock"] = pd.to_numeric(
+        stock["housing_stock"],
+        errors="coerce",
+    )
+    stock["year"] = year
+    return stock.dropna(subset=["area_key", "housing_stock"])
+```
+
+```{python}
+# A non-positive total leaves the percentage undefined
+def percentage_of(part, total):
+    return part / total.where(total > 0) * 100
+
+# Growth is undefined when the starting value is zero or missing
+def percentage_growth(start, end):
+    return (end / start.where(start > 0) - 1) * 100
+```
+
+```{python}
+# Plot a choropleth map of London boroughs
+def plot_borough_choropleth(ax, data, column, outlines, cmap="YlOrRd", **plot_options):
+    data.plot(
+        column=column, cmap=cmap, edgecolor="white", linewidth=0.4,
+        ax=ax, **plot_options,
+    )
+    outlines.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
+    ax.set_axis_off()
+```
+
+```{python}
+def jenks_breaks(values, max_classes=5):
+    # Return the upper boundary of each class
+    ordered_values = sorted(values.dropna())
+    if not ordered_values:
+        return []
+
+    # Equal values must stay in the same class
+    possible_splits = [
+        index for index in range(1, len(ordered_values))
+        if ordered_values[index - 1] < ordered_values[index]
+    ]
+    number_of_classes = min(max(1, max_classes), len(possible_splits) + 1)
+
+    # Jenks chooses the split with the lowest sum of squared deviations within classes
+    def within_class_error(splits):
+        edges = (0,) + splits + (len(ordered_values),)
+        error = 0
+        for start, end in zip(edges, edges[1:]):
+            group = ordered_values[start:end]
+            group_mean = sum(group) / len(group)
+            error += sum((value - group_mean) ** 2 for value in group)
+        return error
+
+    best_splits = min(
+        combinations(possible_splits, number_of_classes - 1),
+        key=within_class_error,
+    )
+    return [ordered_values[index - 1] for index in best_splits] + [ordered_values[-1]]
+```
+
+```{python}
+# Read the directory index once to find the snapshot filenames
+listing_index = urlopen(BASE_URL).read().decode("utf-8")
+
+listing_files = [
+    (
+        filename,
+        pd.to_datetime(
+            re.match(r"\d{4}-?\d{2}-?\d{2}", filename)
+            .group()
+            .replace("-", ""),
+            format="%Y%m%d",
+            errors="coerce",
+        ),
+    )
+    for filename in sorted(set(re.findall(
+        r"\d{4}-?\d{2}-?\d{2}-London-listings\.csv\.gz",
+        listing_index,
+    )))
+]
+
+# Select dates before downloading the CSVs so only the annual snapshots are read
+snapshot_files = pd.DataFrame(listing_files, columns=["filename", "data_date"])
+snapshot_files["year"] = snapshot_files["data_date"].dt.year
+snapshot_files = snapshot_files.loc[snapshot_files["year"].between(2022, 2026)]
+latest_dates = snapshot_files.groupby("year")["data_date"].transform("max")
+snapshot_files = snapshot_files.loc[snapshot_files["data_date"].eq(latest_dates)]
+
+listings_all = pd.concat(
+    [read_listings_file(row.filename, row.data_date) for row in snapshot_files.itertuples()],
+    ignore_index=True,
+)
+
+neighbourhoods = gpd.read_file(GEOJSON_URL)
+
+# Download zipped Inner and Outer London shapefile and align CRS with neighbourhoods
+try:
+    with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
+        inner_outer_boundaries = gpd.read_file(io.BytesIO(response.read()))
+    inner_outer_boundaries = inner_outer_boundaries.to_crs(neighbourhoods.crs)
+except (URLError, TimeoutError):
+    inner_outer_boundaries = None
+
+# Load the ODS housing stock workbook into memory using the ODF engine
+housing_workbook = pd.ExcelFile(
+    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
+    engine="odf",
+)
+```
+
+```{python}
 # Build the normalised lookup key set for Inner London boroughs
 inner_area_keys = set(
     normalise_area(pd.Series(list(INNER_BOROUGHS))).dropna()
@@ -260,7 +286,7 @@ borough_boundaries = (
 # Collect all borough keys present in the boundary dataset
 london_area_keys = set(borough_boundaries["area_key"].dropna())
 
-# Use the London Plan inner list and the borough boundary coverage to define Outer London.
+# Use the London Plan inner list and the borough boundary coverage to define Outer London
 outer_area_keys = london_area_keys - inner_area_keys
 
 # Map each normalised borough key to its Inner or Outer London classification
@@ -276,16 +302,20 @@ borough_boundaries["london_area"] = borough_boundaries["area_key"].map(
 # Build fallback Inner/Outer boundaries from dissolved boroughs if the external download failed
 if inner_outer_boundaries is None:
     inner_outer_boundaries = borough_boundaries.dissolve(by="london_area")
-```
 
+# Match listings to the borough boundaries using the cleaned names
+listings_all["area_key"] = normalise_area(listings_all["borough"])
 
-```{python}
-# Create a copy of the listings DataFrame and add a normalised area key for borough matching
-history = listings_all
+# Combine Table 100 totals for the two comparison years.
+housing_stock = pd.concat(
+    [read_housing_stock(housing_workbook, year) for year in (2022, 2025)],
+    ignore_index=True,
+)
 
-# Add a normalised area key for borough matching
-history["area_key"] = normalise_area(history["borough"])
-
+# Keep one housing stock record per London borough and year
+housing_stock = housing_stock.loc[
+    housing_stock["area_key"].isin(london_area_keys)
+].drop_duplicates(["year", "area_key"])
 ```
 
 ## Airbnb listings by borough over time
@@ -293,42 +323,19 @@ history["area_key"] = normalise_area(history["borough"])
 Each map uses the latest available snapshot for that year. The maps share 500-listing bands below 2,000 and 1,000-listing bands at higher counts. Dark outlines mark the London Plan’s Inner and Outer London areas.
 
 ```{python}
-# Select the latest snapshot date for each year from 2022 through 2026
 annual_snapshot_dates = (
-    history.loc[
-        history["data_date"].dt.year.between(2022, 2026),
-        ["data_date"],
-    ]
-    .drop_duplicates()
-    .assign(year=lambda frame: frame["data_date"].dt.year)
-    .sort_values("data_date")
-    .groupby("year", as_index=False)
-    .tail(1)
-    .sort_values("year")
+    snapshot_files[["year", "data_date"]].drop_duplicates().sort_values("year")
 )
 
-# Ensure every target year from 2022 to 2026 has a corresponding snapshot
-missing_years = set(range(2022, 2027)) - set(annual_snapshot_dates["year"])
-if missing_years:
-    raise ValueError(
-        "No listings snapshot found for: "
-        + ", ".join(str(year) for year in sorted(missing_years))
-    )
-
-# Filter historical listings to only the selected annual snapshot dates
-yearly_history = history.merge(
-    annual_snapshot_dates,
-    on="data_date",
-    how="inner",
-)
-
-# Count unique Airbnb listings per borough for each year
+# Count unique listings per borough and snapshot year
 yearly_borough = (
-    yearly_history.assign(year=lambda frame: frame["data_date"].dt.year)
+    listings_all.assign(year=listings_all["data_date"].dt.year)
     .groupby(["year", "area_key"], as_index=False)
     .agg(listings=("listing_id", "nunique"))
 )
+```
 
+```{python}
 # Compute class bin edges: 500-unit steps up to 2,000, then 1,000-unit steps above
 max_listings = int(yearly_borough["listings"].max())
 bin_size = 500 if max_listings < 2_000 else 1_000
@@ -349,14 +356,16 @@ for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
         yearly_borough["year"].eq(snapshot.year), ["area_key", "listings"]
     ]
     map_data = borough_boundaries.merge(counts, on="area_key", how="left")
+    # A borough absent from this snapshot has zero recorded listings
     map_data["listings"] = map_data["listings"].fillna(0)
     plot_borough_choropleth(
         ax, map_data, "listings", inner_outer_boundaries,
         cmap=listing_cmap, norm=listing_norm,
     )
-    ax.set_title(f"{snapshot.year} · {snapshot.data_date:%d %b}")
+    ax.set_title(f"{snapshot.data_date:%Y · %d %b}")
 
-axes[-1].set_axis_off()
+for ax in axes[len(annual_snapshot_dates):]:
+    ax.set_axis_off()
 colour_scale = plt.cm.ScalarMappable(norm=listing_norm, cmap=listing_cmap)
 tick_step = 500 if upper_edge <= 4_000 else 2_000
 colour_ticks = [edge for edge in listing_bins if edge % tick_step == 0]
@@ -386,83 +395,14 @@ Table 100 provides dwelling totals for each local authority. The ODS workbook is
 The growth chart compares the percentage change in Airbnb listings and housing stock for each borough from 2022 to 2025. A zero baseline makes percentage growth undefined for that measure, so its bar is omitted.
 
 ```{python}
-# Read the housing stock data from the ODS workbook for a given year, normalising borough names and filtering to valid entries
-def read_housing_stock(year):
-    raw = pd.read_excel(
-        housing_workbook,
-        sheet_name=str(year),
-        header=None,
-    )
-
-    header_row = next(
-        (
-            index
-            for index, row in raw.iterrows()
-            if row.astype("string")
-            .str.strip()
-            .str.casefold()
-            .eq("area")
-            .any()
-            and row.astype("string")
-            .str.strip()
-            .str.casefold()
-            .eq("total")
-            .any()
-        ),
-        None,
-    )
-
-    if header_row is None:
-        raise ValueError(f"Could not find the Table 100 header for {year}.")
-
-    headers = (
-        raw.iloc[header_row]
-        .astype("string")
-        .str.strip()
-        .str.casefold()
-    )
-    area_index = headers[headers.eq("area")].index[0]
-    total_index = headers[headers.eq("total")].index[0]
-
-    stock = raw.iloc[header_row + 1 :, [area_index, total_index]].copy()
-    stock.columns = ["borough", "housing_stock"]
-    stock["borough"] = stock["borough"].astype("string").str.strip()
-    stock["area_key"] = normalise_area(stock["borough"])
-    stock["housing_stock"] = pd.to_numeric(
-        stock["housing_stock"],
-        errors="coerce",
-    )
-    stock["year"] = year
-    return stock.dropna(subset=["area_key", "housing_stock"])
-
-# Concatenate the 2022 and 2025 housing stock data, filtering to London boroughs and checking for completeness
-housing_stock = pd.concat(
-    [read_housing_stock(year) for year in (2022, 2025)],
-    ignore_index=True,
-)
-
-housing_stock = housing_stock.loc[
-    housing_stock["area_key"].isin(london_area_keys)
-].drop_duplicates(["year", "area_key"])
-
-# Verify that both years have data for all 33 boroughs
-for year in (2022, 2025):
-    matched_areas = set(
-        housing_stock.loc[housing_stock["year"].eq(year), "area_key"]
-    )
-    if matched_areas != london_area_keys:
-        raise ValueError(
-            f"Table 100 {year} does not match all 33 boroughs. "
-            f"Missing: {sorted(london_area_keys - matched_areas)}"
-        )
-
 # Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025
 listing_counts = yearly_borough.pivot(
     index="area_key", columns="year", values="listings"
-).reindex(index=borough_boundaries["area_key"], columns=[2022, 2025]).fillna(0)
+).reindex(index=borough_boundaries["area_key"])
+listing_counts = listing_counts.fillna(0).reindex(columns=[2022, 2025])
 housing_counts = housing_stock.pivot(
     index="area_key", columns="year", values="housing_stock"
-)
+).reindex(columns=[2022, 2025])
 
 growth_comparison = borough_boundaries[["area_key", "borough", "london_area"]].copy()
 growth_comparison["Airbnb listings"] = growth_comparison["area_key"].map(
@@ -479,7 +419,9 @@ growth_plot = growth_comparison.melt(
     var_name="measure",
     value_name="growth_pct",
 )
+```
 
+```{python}
 fig, axes = plt.subplots(1, 2, figsize=(14, 9), sharex=True, layout="constrained")
 
 # Plot the growth comparison bar charts for Inner and Outer London boroughs
@@ -508,7 +450,7 @@ plt.show()
 The map uses Jenks natural breaks to group boroughs with similar ratios into up to five classes. The legend shows the percentage ranges used to colour the boroughs.
 
 ```{python}
-# Compute the latest available 2026 listings and 2025 housing stock for each borough
+# Use the latest 2026 listing snapshot
 latest_listings = yearly_borough.loc[
     yearly_borough["year"].eq(2026),
     ["area_key", "listings"],
@@ -531,15 +473,16 @@ listing_stock_ratio = borough_boundaries.merge(
     how="left",
 )
 
-# Fill missing listings with zero and compute the percentage of listings relative to housing stock, handling cases where housing stock is zero
-listing_stock_ratio["listings"] = listing_stock_ratio["listings"].fillna(0)
+# Fill unlisted boroughs with zero only when the 2026 snapshot exists
+if 2026 in annual_snapshot_dates["year"].values:
+    listing_stock_ratio["listings"] = listing_stock_ratio["listings"].fillna(0)
 
 # Calculate the percentage of listings relative to housing stock, avoiding division by zero
 listing_stock_ratio["listings_pct_housing_stock"] = percentage_of(
     listing_stock_ratio["listings"], listing_stock_ratio["housing_stock"]
 )
 
-# Summarise the total listings and housing stock by Inner/Outer London area, calculating the overall percentage of listings relative to housing stock
+# Sum listings and dwellings before calculating each area’s overall ratio
 listing_stock_summary = (
     listing_stock_ratio.groupby("london_area", as_index=False)
     .agg(
@@ -550,32 +493,35 @@ listing_stock_summary = (
 listing_stock_summary["listings_pct_housing_stock"] = percentage_of(
     listing_stock_summary["listings"], listing_stock_summary["housing_stock"]
 )
+```
 
-display(listing_stock_summary.round(2))
-
+```{python}
 ratio_column = "listings_pct_housing_stock"
+# Use Jenks class upper bounds to assign each borough its map colour
 ratio_breaks = jenks_breaks(listing_stock_ratio[ratio_column])
-listing_stock_ratio["ratio_class"] = pd.cut(
-    listing_stock_ratio[ratio_column], bins=[float("-inf")] + ratio_breaks,
-    labels=range(len(ratio_breaks)),
-)
-
 fig, ax = plt.subplots(figsize=(10, 7), layout="constrained")
-plot_borough_choropleth(
-    ax, listing_stock_ratio, "ratio_class", inner_outer_boundaries,
-    legend=True, legend_kwds={"title": "Listings as % of dwellings", "loc": "lower left"},
-    missing_kwds={"color": "#dddddd", "label": "No data"},
-)
-class_labels = [f"≤ {ratio_breaks[0]:.2f}%"]
-class_labels += [
-    f"> {lower:.2f}% to {upper:.2f}%" for lower, upper in zip(ratio_breaks, ratio_breaks[1:])
-]
-for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
-    legend_text.set_text(label)
+if ratio_breaks:
+    listing_stock_ratio["ratio_class"] = pd.cut(
+        listing_stock_ratio[ratio_column], bins=[float("-inf")] + ratio_breaks,
+        labels=range(len(ratio_breaks)),
+    )
 
+    plot_borough_choropleth(
+        ax, listing_stock_ratio, "ratio_class", inner_outer_boundaries,
+        legend=True, legend_kwds={"title": "Listings as % of dwellings", "loc": "lower left"},
+        missing_kwds={"color": "#dddddd", "label": "No data"},
+    )
+    class_labels = [f"≤ {ratio_breaks[0]:.2f}%"]
+    class_labels += [
+        f"> {lower:.2f}% to {upper:.2f}%" for lower, upper in zip(ratio_breaks, ratio_breaks[1:])
+    ]
+    for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
+        legend_text.set_text(label)
 ax.set_title("2026 Airbnb listings as a share of 2025 dwelling stock by borough")
 plt.show()
+```
 
+```{python}
 fig, ax = plt.subplots(figsize=(7, 5))
 
 bars = ax.bar(
