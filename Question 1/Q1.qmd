@@ -49,11 +49,12 @@ jupyter:
 ```{python}
 import io
 import re
+from itertools import combinations
 from urllib.error import URLError
 from urllib.request import urlopen
 import geopandas as gpd
 import matplotlib.pyplot as plt
-import numpy as np
+from matplotlib.colors import BoundaryNorm
 import pandas as pd
 import seaborn as sns
 
@@ -129,7 +130,7 @@ try:
     inner_outer_boundaries = inner_outer_boundaries.to_crs(neighbourhoods.crs)
 except (URLError, TimeoutError):
     inner_outer_boundaries = None
-    
+
 housing_workbook = pd.ExcelFile(
     io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
     engine="odf",
@@ -221,7 +222,7 @@ history["area_key"] = normalise_area(history["borough"])
 
 ## Airbnb listings by borough over time
 
-Each map uses the latest available snapshot for that year. All panels share the same colour scale, so changes in shading show changes in listing counts. The dark outlines mark the London Plan’s Inner and Outer London areas.
+Each map uses the latest available snapshot for that year. The maps share 500-listing bands below 2,000 and 1,000-listing bands at higher counts. Dark outlines mark the London Plan’s Inner and Outer London areas.
 
 ```{python}
 annual_snapshot_dates = (
@@ -256,7 +257,14 @@ yearly_borough = (
     .agg(listings=("listing_id", "nunique"))
 )
 
-max_listings = max(1, int(yearly_borough["listings"].max()))
+max_listings = int(yearly_borough["listings"].max())
+bin_size = 500 if max_listings < 2_000 else 1_000
+upper_edge = (max_listings // bin_size + 1) * bin_size
+listing_bins = list(range(0, min(upper_edge, 2_000) + 1, 500))
+listing_bins += list(range(3_000, upper_edge + 1, 1_000))
+listing_cmap = plt.get_cmap("YlOrRd", len(listing_bins) - 1)
+listing_norm = BoundaryNorm(listing_bins, listing_cmap.N)
+
 fig, axes = plt.subplots(2, 3, figsize=(13, 8), layout="constrained")
 axes = axes.ravel()
 
@@ -267,7 +275,7 @@ for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
     map_data = borough_boundaries.merge(counts, on="area_key", how="left")
     map_data["listings"] = map_data["listings"].fillna(0)
     map_data.plot(
-        column="listings", cmap="OrRd", vmin=0, vmax=max_listings,
+        column="listings", cmap=listing_cmap, norm=listing_norm,
         edgecolor="white", linewidth=0.4, ax=ax,
     )
     inner_outer_boundaries.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
@@ -275,13 +283,22 @@ for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
     ax.set_axis_off()
 
 axes[-1].set_axis_off()
-colour_scale = plt.cm.ScalarMappable(
-    cmap="OrRd", norm=plt.Normalize(vmin=0, vmax=max_listings)
-)
-fig.colorbar(
+colour_scale = plt.cm.ScalarMappable(norm=listing_norm, cmap=listing_cmap)
+tick_step = 500 if upper_edge <= 4_000 else 2_000
+colour_ticks = [edge for edge in listing_bins if edge % tick_step == 0]
+if colour_ticks[-1] != upper_edge:
+    colour_ticks.append(upper_edge)
+
+colourbar = fig.colorbar(
     colour_scale, ax=axes.tolist(), orientation="horizontal",
-    shrink=0.55, label="Airbnb listings per borough",
+    ticks=colour_ticks, format="{x:,.0f}", spacing="proportional",
+    shrink=0.72, aspect=45, pad=0.045, drawedges=True,
 )
+colourbar.set_label("Airbnb listings per borough", fontsize=10, labelpad=7)
+colourbar.ax.tick_params(labelsize=9, length=3, width=0.6, color="0.4")
+colourbar.outline.set_visible(False)
+colourbar.dividers.set_color("white")
+colourbar.dividers.set_linewidth(0.5)
 fig.suptitle("Airbnb listings by London borough, 2022–2026")
 plt.show()
 ```
@@ -291,6 +308,8 @@ plt.show()
 The maps use the Airbnb neighbourhood GeoJSON, dissolved to boroughs. The Inner/Outer grouping follows the London Plan's [borough classification](https://www.london.gov.uk/publications/annex-2-inner-and-outer-london-boroughs).
 
 Table 100 provides dwelling totals for each local authority. The ODS workbook is read by year so the 2022-2025 housing-stock change can be compared with listings; the 2026 snapshot is compared with the latest available 2025 stock estimate.
+
+The growth chart compares the percentage change in Airbnb listings and housing stock for each borough from 2022 to 2025. A zero baseline makes percentage growth undefined for that measure, so its bar is omitted.
 
 ```{python}
 def read_housing_stock(year):
@@ -361,85 +380,55 @@ for year in (2022, 2025):
             f"Missing: {sorted(london_area_keys - matched_areas)}"
         )
 
-listing_area_type = yearly_borough.assign(
-    london_area=lambda frame: frame["area_key"].map(london_area_by_key)
+listing_counts = yearly_borough.pivot(
+    index="area_key", columns="year", values="listings"
+).reindex(index=borough_boundaries["area_key"], columns=[2022, 2025]).fillna(0)
+housing_counts = housing_stock.pivot(
+    index="area_key", columns="year", values="housing_stock"
 )
 
-housing_area_type = housing_stock.assign(
-    london_area=lambda frame: frame["area_key"].map(london_area_by_key)
+# Percentage growth is undefined when the 2022 count is zero.
+listing_base = listing_counts[2022].where(listing_counts[2022] > 0)
+housing_base = housing_counts[2022].where(housing_counts[2022] > 0)
+growth_comparison = borough_boundaries[["area_key", "borough", "london_area"]].copy()
+growth_comparison["Airbnb listings"] = growth_comparison["area_key"].map(
+    (listing_counts[2025] / listing_base - 1) * 100
 )
-
-listing_totals = (
-    listing_area_type.loc[listing_area_type["year"].isin([2022, 2025])]
-    .groupby(["year", "london_area"], as_index=False)
-    .agg(listings=("listings", "sum"))
+growth_comparison["Housing stock"] = growth_comparison["area_key"].map(
+    (housing_counts[2025] / housing_base - 1) * 100
 )
-
-housing_totals = (
-    housing_area_type.groupby(["year", "london_area"], as_index=False)
-    .agg(housing_stock=("housing_stock", "sum"))
-)
-
-growth_rows = []
-for london_area in ("Inner London", "Outer London"):
-    area_listings = listing_totals.loc[
-        listing_totals["london_area"].eq(london_area)
-    ].set_index("year")["listings"]
-    area_housing = housing_totals.loc[
-        housing_totals["london_area"].eq(london_area)
-    ].set_index("year")["housing_stock"]
-    listing_growth = (area_listings.loc[2025] / area_listings.loc[2022] - 1) * 100
-    housing_growth = (area_housing.loc[2025] / area_housing.loc[2022] - 1) * 100
-    growth_rows.append(
-        {
-            "london_area": london_area,
-            "listing_growth_pct": listing_growth,
-            "housing_stock_growth_pct": housing_growth,
-            "growth_multiple": (
-                listing_growth / housing_growth
-                if housing_growth != 0
-                else np.nan
-            ),
-        }
-    )
-
-growth_comparison = pd.DataFrame(growth_rows)
-
-display(growth_comparison.round(2))
 
 growth_plot = growth_comparison.melt(
-    id_vars="london_area",
-    value_vars=["listing_growth_pct", "housing_stock_growth_pct"],
+    id_vars=["borough", "london_area"],
+    value_vars=["Airbnb listings", "Housing stock"],
     var_name="measure",
     value_name="growth_pct",
 )
-growth_plot["measure"] = growth_plot["measure"].map(
-    {
-        "listing_growth_pct": "Listings",
-        "housing_stock_growth_pct": "Housing stock",
-    }
-)
 
-fig, ax = plt.subplots(figsize=(8, 5))
+fig, axes = plt.subplots(1, 2, figsize=(14, 9), sharex=True, layout="constrained")
+for ax, london_area in zip(axes, ["Inner London", "Outer London"]):
+    area_data = growth_plot.loc[growth_plot["london_area"].eq(london_area)]
+    borough_order = growth_comparison.loc[
+        growth_comparison["london_area"].eq(london_area)
+    ].sort_values("Airbnb listings", ascending=False)["borough"]
+    sns.barplot(
+        data=area_data, x="growth_pct", y="borough", hue="measure",
+        order=borough_order, hue_order=["Airbnb listings", "Housing stock"],
+        palette=["#a63603", "#377b91"], ax=ax,
+    )
+    ax.axvline(0, color="0.4", linewidth=0.8)
+    ax.set(title=london_area, xlabel="Growth (%)", ylabel="")
+    ax.get_legend().remove()
 
-sns.barplot(
-    data=growth_plot,
-    x="london_area",
-    y="growth_pct",
-    hue="measure",
-    ax=ax,
-)
-
-ax.set(
-    title="Airbnb listings and housing stock growth, 2022-2025",
-    xlabel="",
-    ylabel="Growth (%)",
-)
-
-plt.tight_layout()
-
+handles, labels = axes[0].get_legend_handles_labels()
+fig.legend(handles, labels, loc="outside lower center", ncols=2, frameon=False)
+fig.suptitle("Airbnb listings and housing stock growth by borough, 2022–2025")
 plt.show()
 ```
+
+## Airbnb listings as a share of housing stock
+
+The map uses Jenks natural breaks to group boroughs with similar ratios into up to five classes. The legend shows the percentage ranges used to colour the boroughs.
 
 ```{python}
 latest_listings = yearly_borough.loc[
@@ -466,7 +455,7 @@ listing_stock_ratio["listings"] = listing_stock_ratio["listings"].fillna(0)
 
 listing_stock_ratio["listings_pct_housing_stock"] = (
     listing_stock_ratio["listings"]
-    / listing_stock_ratio["housing_stock"]
+    / listing_stock_ratio["housing_stock"].where(listing_stock_ratio["housing_stock"] > 0)
     * 100
 )
 
@@ -485,24 +474,52 @@ listing_stock_summary["listings_pct_housing_stock"] = (
 
 display(listing_stock_summary.round(2))
 
-fig, ax = plt.subplots(figsize=(9, 7))
+ratio_column = "listings_pct_housing_stock"
+ratios = sorted(listing_stock_ratio[ratio_column].dropna())
+if not ratios:
+    raise ValueError("No borough has a valid listings-to-housing ratio.")
 
-listing_stock_ratio.plot(
-    column="listings_pct_housing_stock",
-    cmap="YlOrRd",
-    edgecolor="white",
-    linewidth=0.4,
-    legend=True,
-    legend_kwds={"label": "2026 listings as % of 2025 dwellings"},
-    ax=ax,
+# Jenks breaks minimise the total squared deviation within the classes.
+# Split only between distinct values so equal ratios receive the same colour.
+possible_splits = [
+    index for index in range(1, len(ratios)) if ratios[index - 1] < ratios[index]
+]
+number_of_classes = min(5, len(possible_splits) + 1)
+
+
+def within_class_error(splits):
+    edges = (0,) + splits + (len(ratios),)
+    error = 0
+    for start, end in zip(edges, edges[1:]):
+        values = ratios[start:end]
+        mean_ratio = sum(values) / len(values)
+        error += sum((value - mean_ratio) ** 2 for value in values)
+    return error
+
+
+best_splits = min(combinations(possible_splits, number_of_classes - 1), key=within_class_error)
+ratio_breaks = [ratios[index - 1] for index in best_splits] + [ratios[-1]]
+listing_stock_ratio["ratio_class"] = pd.cut(
+    listing_stock_ratio[ratio_column], bins=[float("-inf")] + ratio_breaks,
+    labels=range(number_of_classes),
 )
 
-ax.set_title("Airbnb listings as a share of dwelling stock by borough")
+fig, ax = plt.subplots(figsize=(10, 7), layout="constrained")
+listing_stock_ratio.plot(
+    column="ratio_class", cmap="YlOrRd", edgecolor="white", linewidth=0.4,
+    legend=True, legend_kwds={"title": "Listings as % of dwellings", "loc": "lower left"},
+    missing_kwds={"color": "#dddddd", "label": "No data"}, ax=ax,
+)
+class_labels = [f"≤ {ratio_breaks[0]:.2f}%"]
+class_labels += [
+    f"> {lower:.2f}% to {upper:.2f}%" for lower, upper in zip(ratio_breaks, ratio_breaks[1:])
+]
+for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
+    legend_text.set_text(label)
 
+inner_outer_boundaries.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
+ax.set_title("2026 Airbnb listings as a share of 2025 dwelling stock by borough")
 ax.set_axis_off()
-
-plt.tight_layout()
-
 plt.show()
 
 fig, ax = plt.subplots(figsize=(7, 5))
