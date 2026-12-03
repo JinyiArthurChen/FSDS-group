@@ -2,14 +2,14 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.10.19">
+<meta name="generator" content="quarto-1.10.18">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Data Orbiters">
 <meta name="dcterms.date" content="2026-12-03">
 
-<title>Is Airbnb out of control in London?</title>
+<title>Data Orbiter’s Group Project</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -73,7 +73,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="Q1_files/libs/quarto-html/tippy.umd.min.js"></script>
 <script src="Q1_files/libs/quarto-html/anchor.min.js"></script>
 <link href="Q1_files/libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="Q1_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="Q1_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="Q1_files/libs/bootstrap/bootstrap.min.js"></script>
 <link href="Q1_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="Q1_files/libs/bootstrap/bootstrap-22b4c1abd28e63ff45684f4962f09b6b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
@@ -89,7 +89,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul class="collapse">
-  <li><a href="#airbnb-listings-by-borough-over-time" id="toc-airbnb-listings-by-borough-over-time" class="nav-link active" data-scroll-target="#airbnb-listings-by-borough-over-time">Airbnb listings by borough over time</a></li>
+  <li><a href="#priorities-for-feedback" id="toc-priorities-for-feedback" class="nav-link active" data-scroll-target="#priorities-for-feedback">Priorities for Feedback</a></li>
+  <li><a href="#airbnb-listings-by-borough-over-time" id="toc-airbnb-listings-by-borough-over-time" class="nav-link" data-scroll-target="#airbnb-listings-by-borough-over-time">Airbnb listings by borough over time</a></li>
   <li><a href="#listings-and-housing-stock" id="toc-listings-and-housing-stock" class="nav-link" data-scroll-target="#listings-and-housing-stock">Listings and housing stock</a></li>
   <li><a href="#airbnb-listings-as-a-share-of-housing-stock" id="toc-airbnb-listings-as-a-share-of-housing-stock" class="nav-link" data-scroll-target="#airbnb-listings-as-a-share-of-housing-stock">Airbnb listings as a share of housing stock</a></li>
   </ul>
@@ -99,7 +100,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Is Airbnb out of control in London?</h1>
+<h1 class="title">Data Orbiter’s Group Project</h1>
 </div>
 
 
@@ -128,7 +129,49 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div id="04cc3ada" class="cell" data-execution_count="1">
+<section id="declaration-of-authorship" class="level2 unnumbered unlisted">
+<h2 class="unnumbered unlisted anchored" data-anchor-id="declaration-of-authorship">Declaration of Authorship</h2>
+<p>We, Data Orbiters, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where a Large Language Model such as ChatGPT has been used we confirm that we have made its contribution to the final submission clear.</p>
+<p>Date:</p>
+<p>Project Group Members:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Name</th>
+<th>Student Number</th>
+<th>Email</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Caifu Zhang</td>
+<td>25225436</td>
+<td>caifu.zhang.26@ucl.ac.uk</td>
+</tr>
+<tr class="even">
+<td>Jinyi Chen</td>
+<td>26112035</td>
+<td>jinyi.chen.26@ucl.ac.uk</td>
+</tr>
+<tr class="odd">
+<td>Paola Cordova Gamboa</td>
+<td>26179141</td>
+<td>ana.gamboa.26@ucl.ac.uk</td>
+</tr>
+<tr class="even">
+<td>Victoria Sng Wei Yan</td>
+<td>26056760</td>
+<td>victoria.sng.26@ucl.ac.uk</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="priorities-for-feedback" class="level2">
+<h2 class="anchored" data-anchor-id="priorities-for-feedback">Priorities for Feedback</h2>
+<p>We would appreciate feedback on -</p>
+<p><strong>a. Reproducibility.</strong> We are particularly interested to know if our codes are sufficiently efficient.</p>
+<div style="page-break-after: always;"></div>
+<div id="9a98c54f" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Import the libraries</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> io</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
@@ -141,7 +184,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="2b7e214f" class="cell" data-execution_count="2">
+<div id="27a479e8" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Public data sources used in the analysis</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>BASE_URL <span class="op">=</span> <span class="st">"https://orca.casa.ucl.ac.uk/~jreades/data/"</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -181,7 +224,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    <span class="st">"richmond"</span>: <span class="st">"richmond upon thames"</span>,</span>
 <span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="5fdd147f" class="cell" data-execution_count="3">
+<div id="9484b28c" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Apply the same borough matching rules to all datasets</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normalise_area(values):</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> (</span>
@@ -237,7 +280,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>    stock[<span class="st">"year"</span>] <span class="op">=</span> year</span>
 <span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> stock.dropna(subset<span class="op">=</span>[<span class="st">"area_key"</span>, <span class="st">"housing_stock"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="d1fe6b38" class="cell" data-execution_count="4">
+<div id="10836e6c" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># A non-positive total leaves the percentage undefined</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> percentage_of(part, total):</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> part <span class="op">/</span> total.where(total <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">*</span> <span class="dv">100</span></span>
@@ -246,7 +289,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> percentage_growth(start, end):</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (end <span class="op">/</span> start.where(start <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> <span class="dv">100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="dca76e93" class="cell" data-execution_count="5">
+<div id="743e9c88" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot a choropleth map of London boroughs</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_borough_choropleth(ax, data, column, outlines, cmap<span class="op">=</span><span class="st">"YlOrRd"</span>, <span class="op">**</span>plot_options):</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    data.plot(</span>
@@ -256,7 +299,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    outlines.boundary.plot(ax<span class="op">=</span>ax, color<span class="op">=</span><span class="st">"#444444"</span>, linewidth<span class="op">=</span><span class="fl">0.7</span>)</span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    ax.set_axis_off()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="b05171b0" class="cell" data-execution_count="6">
+<div id="645018e1" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> jenks_breaks(values, max_classes<span class="op">=</span><span class="dv">5</span>):</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Return the upper boundary of each class</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    ordered_values <span class="op">=</span> <span class="bu">sorted</span>(values.dropna())</span>
@@ -286,7 +329,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    )</span>
 <span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [ordered_values[index <span class="op">-</span> <span class="dv">1</span>] <span class="cf">for</span> index <span class="kw">in</span> best_splits] <span class="op">+</span> [ordered_values[<span class="op">-</span><span class="dv">1</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="db44902d" class="cell" data-execution_count="7">
+<div id="f709ac7f" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read the directory index once to find the snapshot filenames</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>listing_index <span class="op">=</span> urlopen(BASE_URL).read().decode(<span class="st">"utf-8"</span>)</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -335,7 +378,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a>    engine<span class="op">=</span><span class="st">"odf"</span>,</span>
 <span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="aca8078f" class="cell" data-execution_count="8">
+<div id="4aef1cc9" class="cell" data-execution_count="8">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Build the normalised lookup key set for Inner London boroughs</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>inner_area_keys <span class="op">=</span> <span class="bu">set</span>(</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    normalise_area(pd.Series(<span class="bu">list</span>(INNER_BOROUGHS))).dropna()</span>
@@ -392,10 +435,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>    housing_stock[<span class="st">"area_key"</span>].isin(london_area_keys)</span>
 <span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>].drop_duplicates([<span class="st">"year"</span>, <span class="st">"area_key"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</section>
 <section id="airbnb-listings-by-borough-over-time" class="level2">
 <h2 class="anchored" data-anchor-id="airbnb-listings-by-borough-over-time">Airbnb listings by borough over time</h2>
 <p>Each map uses the latest available snapshot for that year. The maps share 500-listing bands below 2,000 and 1,000-listing bands at higher counts. Dark outlines mark the London Plan’s Inner and Outer London areas.</p>
-<div id="c00b85aa" class="cell" data-execution_count="9">
+<div id="0844e27f" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>annual_snapshot_dates <span class="op">=</span> (</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    snapshot_files[[<span class="st">"year"</span>, <span class="st">"data_date"</span>]].drop_duplicates().sort_values(<span class="st">"year"</span>)</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -407,7 +451,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    .agg(listings<span class="op">=</span>(<span class="st">"listing_id"</span>, <span class="st">"nunique"</span>))</span>
 <span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="292dbc86" class="cell" data-execution_count="10">
+<div id="dbc701c7" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute class bin edges: 500-unit steps up to 2,000, then 1,000-unit steps above</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>max_listings <span class="op">=</span> <span class="bu">int</span>(yearly_borough[<span class="st">"listings"</span>].<span class="bu">max</span>())</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>bin_size <span class="op">=</span> <span class="dv">500</span> <span class="cf">if</span> max_listings <span class="op">&lt;</span> <span class="dv">2_000</span> <span class="cf">else</span> <span class="dv">1_000</span></span>
@@ -459,7 +503,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-11-output-1.png" width="1251" height="782" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-11-output-1.png" width="1249" height="783" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -470,7 +514,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The maps use the Airbnb neighbourhood GeoJSON, dissolved to boroughs. The Inner/Outer grouping follows the London Plan’s <a href="https://www.london.gov.uk/publications/annex-2-inner-and-outer-london-boroughs">borough classification</a>.</p>
 <p>Table 100 provides dwelling totals for each local authority. The ODS workbook is read by year so the 2022-2025 housing-stock change can be compared with listings; the 2026 snapshot is compared with the latest available 2025 stock estimate.</p>
 <p>The growth chart compares the percentage change in Airbnb listings and housing stock for each borough from 2022 to 2025. A zero baseline makes percentage growth undefined for that measure, so its bar is omitted.</p>
-<div id="42681b11" class="cell" data-execution_count="11">
+<div id="e338c31e" class="cell" data-execution_count="11">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>listing_counts <span class="op">=</span> yearly_borough.pivot(</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span><span class="st">"area_key"</span>, columns<span class="op">=</span><span class="st">"year"</span>, values<span class="op">=</span><span class="st">"listings"</span></span>
@@ -496,7 +540,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    value_name<span class="op">=</span><span class="st">"growth_pct"</span>,</span>
 <span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="060910be" class="cell" data-execution_count="12">
+<div id="a844b19c" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">14</span>, <span class="dv">9</span>), sharex<span class="op">=</span><span class="va">True</span>, layout<span class="op">=</span><span class="st">"constrained"</span>)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot the growth comparison bar charts for Inner and Outer London boroughs</span></span>
@@ -530,7 +574,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="airbnb-listings-as-a-share-of-housing-stock" class="level2">
 <h2 class="anchored" data-anchor-id="airbnb-listings-as-a-share-of-housing-stock">Airbnb listings as a share of housing stock</h2>
 <p>The map uses Jenks natural breaks to group boroughs with similar ratios into up to five classes. The legend shows the percentage ranges used to colour the boroughs.</p>
-<div id="e1f028ce" class="cell" data-execution_count="13">
+<div id="1bdfad4a" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Use the latest 2026 listing snapshot</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>latest_listings <span class="op">=</span> yearly_borough.loc[</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    yearly_borough[<span class="st">"year"</span>].eq(<span class="dv">2026</span>),</span>
@@ -575,7 +619,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>    listing_stock_summary[<span class="st">"listings"</span>], listing_stock_summary[<span class="st">"housing_stock"</span>]</span>
 <span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="9a083d9e" class="cell" data-execution_count="14">
+<div id="e4006f02" class="cell" data-execution_count="14">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>ratio_column <span class="op">=</span> <span class="st">"listings_pct_housing_stock"</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Use Jenks class upper bounds to assign each borough its map colour</span></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>ratio_breaks <span class="op">=</span> jenks_breaks(listing_stock_ratio[ratio_column])</span>
@@ -607,7 +651,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<div id="e31e1757" class="cell" data-execution_count="15">
+<div id="3477b5e0" class="cell" data-execution_count="15">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="dv">5</span>))</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>bars <span class="op">=</span> ax.bar(</span>
@@ -629,7 +673,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-16-output-1.png" width="662" height="470" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-16-output-1.png" width="663" height="470" class="figure-img"></p>
 </figure>
 </div>
 </div>

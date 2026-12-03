@@ -1,5 +1,5 @@
 ---
-title: "Is Airbnb out of control in London?"
+title: Data Orbiter's Group Project
 author: "Data Orbiters"
 date: last-modified
 execute:
@@ -45,6 +45,30 @@ jupyter:
     language: python
     name: python3
 ---
+
+## Declaration of Authorship {.unnumbered .unlisted}
+
+We, Data Orbiters, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where a Large Language Model such as ChatGPT has been used we confirm that we have made its contribution to the final submission clear.
+
+Date:
+
+Project Group Members: 
+
+| Name                 | Student Number | Email              
+| -------------------- | -------------- | ------------------- |
+| Caifu Zhang          | 25225436       | caifu.zhang.26@ucl.ac.uk  |
+| Jinyi Chen           | 26112035       | jinyi.chen.26@ucl.ac.uk   |
+| Paola Cordova Gamboa | 26179141       | ana.gamboa.26@ucl.ac.uk   |
+| Victoria Sng Wei Yan | 26056760       | victoria.sng.26@ucl.ac.uk |
+
+
+## Priorities for Feedback
+
+We would appreciate feedback on - 
+
+**a. Reproducibility.** We are particularly interested to know if our codes are sufficiently efficient.
+
+{{< pagebreak >}}
 
 ```{python}
 # Import the libraries
