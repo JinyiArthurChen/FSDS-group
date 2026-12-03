@@ -142,6 +142,58 @@ housing_workbook = pd.ExcelFile(
 ```
 
 ```{python}
+# Reusable percentage calculations for pandas Series.
+def percentage_of(part, total):
+    return part / total.where(total > 0) * 100
+
+# Calculate percentage growth
+def percentage_growth(start, end):
+    return (end / start.where(start > 0) - 1) * 100
+```
+
+```{python}
+# Plot a choropleth map of London boroughs
+def plot_borough_choropleth(ax, data, column, outlines, cmap="YlOrRd", **plot_options):
+    data.plot(
+        column=column, cmap=cmap, edgecolor="white", linewidth=0.4,
+        ax=ax, **plot_options,
+    )
+    outlines.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
+    ax.set_axis_off()
+```
+
+```{python}
+#  Calculate Jenks natural breaks for a small set of observations
+def jenks_breaks(values, max_classes=5):
+    """Return Jenks class upper bounds for a small set of observations."""
+    ordered_values = sorted(values.dropna())
+    if not ordered_values or max_classes < 1:
+        raise ValueError("Jenks breaks require valid values and at least one class.")
+
+    # Equal values must stay in the same class
+    possible_splits = [
+        index for index in range(1, len(ordered_values))
+        if ordered_values[index - 1] < ordered_values[index]
+    ]
+    number_of_classes = min(max_classes, len(possible_splits) + 1)
+
+    def within_class_error(splits):
+        edges = (0,) + splits + (len(ordered_values),)
+        error = 0
+        for start, end in zip(edges, edges[1:]):
+            group = ordered_values[start:end]
+            group_mean = sum(group) / len(group)
+            error += sum((value - group_mean) ** 2 for value in group)
+        return error
+
+    best_splits = min(
+        combinations(possible_splits, number_of_classes - 1),
+        key=within_class_error,
+    )
+    return [ordered_values[index - 1] for index in best_splits] + [ordered_values[-1]]
+```
+
+```{python}
 # Canonical set of Inner London boroughs
 INNER_BOROUGHS = {
     "City of London",
@@ -298,13 +350,11 @@ for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
     ]
     map_data = borough_boundaries.merge(counts, on="area_key", how="left")
     map_data["listings"] = map_data["listings"].fillna(0)
-    map_data.plot(
-        column="listings", cmap=listing_cmap, norm=listing_norm,
-        edgecolor="white", linewidth=0.4, ax=ax,
+    plot_borough_choropleth(
+        ax, map_data, "listings", inner_outer_boundaries,
+        cmap=listing_cmap, norm=listing_norm,
     )
-    inner_outer_boundaries.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
     ax.set_title(f"{snapshot.year} · {snapshot.data_date:%d %b}")
-    ax.set_axis_off()
 
 axes[-1].set_axis_off()
 colour_scale = plt.cm.ScalarMappable(norm=listing_norm, cmap=listing_cmap)
@@ -414,15 +464,12 @@ housing_counts = housing_stock.pivot(
     index="area_key", columns="year", values="housing_stock"
 )
 
-# Percentage growth is undefined when the 2022 count is zero.
-listing_base = listing_counts[2022].where(listing_counts[2022] > 0)
-housing_base = housing_counts[2022].where(housing_counts[2022] > 0)
 growth_comparison = borough_boundaries[["area_key", "borough", "london_area"]].copy()
 growth_comparison["Airbnb listings"] = growth_comparison["area_key"].map(
-    (listing_counts[2025] / listing_base - 1) * 100
+    percentage_growth(listing_counts[2022], listing_counts[2025])
 )
 growth_comparison["Housing stock"] = growth_comparison["area_key"].map(
-    (housing_counts[2025] / housing_base - 1) * 100
+    percentage_growth(housing_counts[2022], housing_counts[2025])
 )
 
 # Reshape the growth comparison DataFrame for plotting with seaborn
@@ -488,10 +535,8 @@ listing_stock_ratio = borough_boundaries.merge(
 listing_stock_ratio["listings"] = listing_stock_ratio["listings"].fillna(0)
 
 # Calculate the percentage of listings relative to housing stock, avoiding division by zero
-listing_stock_ratio["listings_pct_housing_stock"] = (
-    listing_stock_ratio["listings"]
-    / listing_stock_ratio["housing_stock"].where(listing_stock_ratio["housing_stock"] > 0)
-    * 100
+listing_stock_ratio["listings_pct_housing_stock"] = percentage_of(
+    listing_stock_ratio["listings"], listing_stock_ratio["housing_stock"]
 )
 
 # Summarise the total listings and housing stock by Inner/Outer London area, calculating the overall percentage of listings relative to housing stock
@@ -502,49 +547,24 @@ listing_stock_summary = (
         housing_stock=("housing_stock", "sum"),
     )
 )
-listing_stock_summary["listings_pct_housing_stock"] = (
-    listing_stock_summary["listings"]
-    / listing_stock_summary["housing_stock"]
-    * 100
+listing_stock_summary["listings_pct_housing_stock"] = percentage_of(
+    listing_stock_summary["listings"], listing_stock_summary["housing_stock"]
 )
 
 display(listing_stock_summary.round(2))
 
 ratio_column = "listings_pct_housing_stock"
-ratios = sorted(listing_stock_ratio[ratio_column].dropna())
-if not ratios:
-    raise ValueError("No borough has a valid listings-to-housing ratio.")
-
-# Jenks breaks minimise the total squared deviation within the classes
-# Split only between distinct values so equal ratios receive the same colour
-possible_splits = [
-    index for index in range(1, len(ratios)) if ratios[index - 1] < ratios[index]
-]
-number_of_classes = min(5, len(possible_splits) + 1)
-
-
-def within_class_error(splits):
-    edges = (0,) + splits + (len(ratios),)
-    error = 0
-    for start, end in zip(edges, edges[1:]):
-        values = ratios[start:end]
-        mean_ratio = sum(values) / len(values)
-        error += sum((value - mean_ratio) ** 2 for value in values)
-    return error
-
-
-best_splits = min(combinations(possible_splits, number_of_classes - 1), key=within_class_error)
-ratio_breaks = [ratios[index - 1] for index in best_splits] + [ratios[-1]]
+ratio_breaks = jenks_breaks(listing_stock_ratio[ratio_column])
 listing_stock_ratio["ratio_class"] = pd.cut(
     listing_stock_ratio[ratio_column], bins=[float("-inf")] + ratio_breaks,
-    labels=range(number_of_classes),
+    labels=range(len(ratio_breaks)),
 )
 
 fig, ax = plt.subplots(figsize=(10, 7), layout="constrained")
-listing_stock_ratio.plot(
-    column="ratio_class", cmap="YlOrRd", edgecolor="white", linewidth=0.4,
+plot_borough_choropleth(
+    ax, listing_stock_ratio, "ratio_class", inner_outer_boundaries,
     legend=True, legend_kwds={"title": "Listings as % of dwellings", "loc": "lower left"},
-    missing_kwds={"color": "#dddddd", "label": "No data"}, ax=ax,
+    missing_kwds={"color": "#dddddd", "label": "No data"},
 )
 class_labels = [f"≤ {ratio_breaks[0]:.2f}%"]
 class_labels += [
@@ -553,9 +573,7 @@ class_labels += [
 for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
     legend_text.set_text(label)
 
-inner_outer_boundaries.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
 ax.set_title("2026 Airbnb listings as a share of 2025 dwelling stock by borough")
-ax.set_axis_off()
 plt.show()
 
 fig, ax = plt.subplots(figsize=(7, 5))
