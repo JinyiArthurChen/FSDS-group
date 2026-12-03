@@ -90,9 +90,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul class="collapse">
   <li><a href="#priorities-for-feedback" id="toc-priorities-for-feedback" class="nav-link active" data-scroll-target="#priorities-for-feedback">Priorities for Feedback</a></li>
-  <li><a href="#airbnb-listings-by-borough-over-time" id="toc-airbnb-listings-by-borough-over-time" class="nav-link" data-scroll-target="#airbnb-listings-by-borough-over-time">Airbnb listings by borough over time</a></li>
-  <li><a href="#listings-and-housing-stock" id="toc-listings-and-housing-stock" class="nav-link" data-scroll-target="#listings-and-housing-stock">Listings and housing stock</a></li>
-  <li><a href="#airbnb-listings-as-a-share-of-housing-stock" id="toc-airbnb-listings-as-a-share-of-housing-stock" class="nav-link" data-scroll-target="#airbnb-listings-as-a-share-of-housing-stock">Airbnb listings as a share of housing stock</a></li>
+  <li><a href="#the-impact-of-airbnbs-growth-and-its-opportunities-for-london-a-timely-act-of-calibration-not-to-be-missed" id="toc-the-impact-of-airbnbs-growth-and-its-opportunities-for-london-a-timely-act-of-calibration-not-to-be-missed" class="nav-link" data-scroll-target="#the-impact-of-airbnbs-growth-and-its-opportunities-for-london-a-timely-act-of-calibration-not-to-be-missed">The Impact of Airbnb’s Growth And Its Opportunities For London; A Timely Act of Calibration Not To Be Missed</a>
+  <ul class="collapse">
+  <li><a href="#executive-summary" id="toc-executive-summary" class="nav-link" data-scroll-target="#executive-summary">Executive Summary</a></li>
+  <li><a href="#inside-londons-property-landscape-is-airbnb-out-of-control" id="toc-inside-londons-property-landscape-is-airbnb-out-of-control" class="nav-link" data-scroll-target="#inside-londons-property-landscape-is-airbnb-out-of-control">1. Inside London’s property landscape: Is Airbnb ‘out of control’?</a></li>
+  <li><a href="#a-critical-review-where-might-greater-control-indeed-be-required" id="toc-a-critical-review-where-might-greater-control-indeed-be-required" class="nav-link" data-scroll-target="#a-critical-review-where-might-greater-control-indeed-be-required">2. A critical review: Where might greater ‘control’ indeed be required?</a></li>
+  </ul></li>
   </ul>
 <div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Q1.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
 </div>
@@ -168,10 +171,22 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="priorities-for-feedback" class="level2">
 <h2 class="anchored" data-anchor-id="priorities-for-feedback">Priorities for Feedback</h2>
-<p>We would appreciate feedback on -</p>
-<p><strong>a. Reproducibility.</strong> We are particularly interested to know if our codes are sufficiently efficient.</p>
+<p>We would appreciate advice on -</p>
+<p><strong>a. Reproducibility.</strong> Whether the structure of the codes are clean, modular and efficient for others to follow through and build upon.</p>
 <div style="page-break-after: always;"></div>
-<div id="9a98c54f" class="cell" data-execution_count="1">
+</section>
+<section id="the-impact-of-airbnbs-growth-and-its-opportunities-for-london-a-timely-act-of-calibration-not-to-be-missed" class="level1">
+<h1>The Impact of Airbnb’s Growth And Its Opportunities For London; A Timely Act of Calibration Not To Be Missed</h1>
+<section id="executive-summary" class="level2">
+<h2 class="anchored" data-anchor-id="executive-summary">Executive Summary</h2>
+<p>The impact of Airbnb’s growth is not unique to London. Airbnb’s growth has prompted cities to introducing varying forms of regulation, as community groups and housing advocates look to mitigate it impact on housing availability and affordability (Ferreri and Sandal 2018; Wachsmuth et al 2018; The Guardian, 27 Sep 2023). Amidst the election and against the backdrop of long-standing housing issues in London, the story leak of the advisor to the Mayor would have garnered much public attention, much to the detriment of the public trust in the Mayor’s office. The Opposition’s claim and proposal is focused on the impact of Airbnb on the housing market and almost seem like the obvious solution.</p>
+<p>This report unpacks the underlying messages of the Opposition’s claim and proposal and puts forth recommendations to manage the impact of Airbnb’s growth. Crucially, the Mayor’s office should dissociate the circumstances of the story leak from the crux of the debate and focus on (i) providing public clarity on the facts surrounding Airbnb’s impact on London, and (ii) closely evaluating if the Opposition’s proposal truly address the underlying issues.</p>
+<p>The key findings and recommendations are as follows –</p>
+<ul>
+<li><p>The growth of Airbnb and its impact is geographically concentrated in the inner London boroughs and form the targeted areas of concern.</p></li>
+<li><p>A relatively large proportion of Londoners appear to contravene the regulatory framework for short-lets (90-day cap)</p></li>
+</ul>
+<div id="0f19e699" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Import the libraries</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> io</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
@@ -184,7 +199,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="27a479e8" class="cell" data-execution_count="2">
+<div id="c3809ab8" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Public data sources used in the analysis</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>BASE_URL <span class="op">=</span> <span class="st">"https://orca.casa.ucl.ac.uk/~jreades/data/"</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -224,7 +239,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    <span class="st">"richmond"</span>: <span class="st">"richmond upon thames"</span>,</span>
 <span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="9484b28c" class="cell" data-execution_count="3">
+<div id="1612aa2b" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Apply the same borough matching rules to all datasets</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normalise_area(values):</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> (</span>
@@ -280,7 +295,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>    stock[<span class="st">"year"</span>] <span class="op">=</span> year</span>
 <span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> stock.dropna(subset<span class="op">=</span>[<span class="st">"area_key"</span>, <span class="st">"housing_stock"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="10836e6c" class="cell" data-execution_count="4">
+<div id="02b90d20" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># A non-positive total leaves the percentage undefined</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> percentage_of(part, total):</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> part <span class="op">/</span> total.where(total <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">*</span> <span class="dv">100</span></span>
@@ -289,7 +304,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> percentage_growth(start, end):</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (end <span class="op">/</span> start.where(start <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> <span class="dv">100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="743e9c88" class="cell" data-execution_count="5">
+<div id="4f2e0b88" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot a choropleth map of London boroughs</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_borough_choropleth(ax, data, column, outlines, cmap<span class="op">=</span><span class="st">"YlOrRd"</span>, <span class="op">**</span>plot_options):</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    data.plot(</span>
@@ -299,7 +314,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    outlines.boundary.plot(ax<span class="op">=</span>ax, color<span class="op">=</span><span class="st">"#444444"</span>, linewidth<span class="op">=</span><span class="fl">0.7</span>)</span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    ax.set_axis_off()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="645018e1" class="cell" data-execution_count="6">
+<div id="6eeb939f" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> jenks_breaks(values, max_classes<span class="op">=</span><span class="dv">5</span>):</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Return the upper boundary of each class</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    ordered_values <span class="op">=</span> <span class="bu">sorted</span>(values.dropna())</span>
@@ -329,7 +344,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    )</span>
 <span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [ordered_values[index <span class="op">-</span> <span class="dv">1</span>] <span class="cf">for</span> index <span class="kw">in</span> best_splits] <span class="op">+</span> [ordered_values[<span class="op">-</span><span class="dv">1</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="f709ac7f" class="cell" data-execution_count="7">
+<div id="e804a4f0" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read the directory index once to find the snapshot filenames</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>listing_index <span class="op">=</span> urlopen(BASE_URL).read().decode(<span class="st">"utf-8"</span>)</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -378,7 +393,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a>    engine<span class="op">=</span><span class="st">"odf"</span>,</span>
 <span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="4aef1cc9" class="cell" data-execution_count="8">
+<div id="28927ea1" class="cell" data-execution_count="8">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Build the normalised lookup key set for Inner London boroughs</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>inner_area_keys <span class="op">=</span> <span class="bu">set</span>(</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    normalise_area(pd.Series(<span class="bu">list</span>(INNER_BOROUGHS))).dropna()</span>
@@ -435,11 +450,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>    housing_stock[<span class="st">"area_key"</span>].isin(london_area_keys)</span>
 <span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>].drop_duplicates([<span class="st">"year"</span>, <span class="st">"area_key"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div style="page-break-after: always;"></div>
 </section>
-<section id="airbnb-listings-by-borough-over-time" class="level2">
-<h2 class="anchored" data-anchor-id="airbnb-listings-by-borough-over-time">Airbnb listings by borough over time</h2>
-<p>Each map uses the latest available snapshot for that year. The maps share 500-listing bands below 2,000 and 1,000-listing bands at higher counts. Dark outlines mark the London Plan’s Inner and Outer London areas.</p>
-<div id="0844e27f" class="cell" data-execution_count="9">
+<section id="inside-londons-property-landscape-is-airbnb-out-of-control" class="level2">
+<h2 class="anchored" data-anchor-id="inside-londons-property-landscape-is-airbnb-out-of-control">1. Inside London’s property landscape: Is Airbnb ‘out of control’?</h2>
+<p>The Opposition’s claim and proposal are simply an opportunistic move amidst the elections. It is easy to see through their political play, noting that several active calls for regulatory reform and frameworks have been in place or are underway in London –</p>
+<ul>
+<li><p>With the Deregulation Act 2015, Londoners can only short-let their home for up to 90 nights per calendar year, unless planning permission is obtained (Mayor of London, 2023a; Deregulation Act 2015, s.44).</p></li>
+<li><p>Calls for short-term lets licensing scheme (Mayor of London, 2023b).</p></li>
+<li><p>Underpinned by the Levelling-up and Regeneration Act 2023, a mandatory national short-term registration scheme in England is expected to launch in 2027 (Department for Culture, Media and Sport, 2024).</p></li>
+</ul>
+<p>This report investigates two main perspectives that could check against the Opposition’s assertion that Airbnb is ‘out of control’ in London –</p>
+<ul>
+<li><p><strong>Housing and social impact.</strong> Many studies have shown that the rise in Airbnb has reduced available housing stock and consequently caused higher housing prices and rents (Barron et al., 2017; Todd et al., 2021). Spatially, geographical concentrations of Airbnb listings have also shown to create undesired impacts such as gentrification (Wachsmuth and Weisler, 2018) and racial discrimination (Cheng and Foley, 2018).</p></li>
+<li><p><strong>Regulatory governance.</strong> There have been reports of short-term lets breaching reulations (Vickers, 2025). Long-term housing supply and affordability issues may persist, and the economic benefits of such sharing economy will remain concentrated in the hands of few, while the consequences are borne by majority.</p></li>
+</ul>
+<section id="state-of-affairs-in-londons-airbnb-market-and-housing-supply" class="level3">
+<h3 class="anchored" data-anchor-id="state-of-affairs-in-londons-airbnb-market-and-housing-supply">1.1 State of affairs in London’s Airbnb market and housing supply</h3>
+<p>In the most recent 5 years between 2022 – 2026 (<u>Figure 1</u>), the number of Airbnb listings in London rose from 69,351 to 96,651 in 2025 at its peak (up to a 39% increase), before declining 5% to 91,954. A significant increase occurred between 2022 – 2023, and new listings were largely concentrated in the inner London boroughs. More specifically,</p>
+<ul>
+<li><p>Westminster registered the largest increase of <strong>‘{python}f”{}“’</strong> listings, contributing to <strong>‘{python}f”{}“’</strong> of the total increase in listings.</p></li>
+<li><p>Tower Hamlets, Kensington and Chelsea, Camden and Hackney also saw significant increases in Airbnb listings.</p></li>
+</ul>
+<p><strong>This uneven spatial pattern of growth in Airbnb listings already indicates a point, that Airbnb is not necessarily “overtaking” London in the way that the Opposition has sweepingly claimed.</strong></p>
+<div id="43288d0a" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>annual_snapshot_dates <span class="op">=</span> (</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    snapshot_files[[<span class="st">"year"</span>, <span class="st">"data_date"</span>]].drop_duplicates().sort_values(<span class="st">"year"</span>)</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -451,7 +485,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    .agg(listings<span class="op">=</span>(<span class="st">"listing_id"</span>, <span class="st">"nunique"</span>))</span>
 <span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="dbc701c7" class="cell" data-execution_count="10">
+<div id="daaafa49" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute class bin edges: 500-unit steps up to 2,000, then 1,000-unit steps above</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>max_listings <span class="op">=</span> <span class="bu">int</span>(yearly_borough[<span class="st">"listings"</span>].<span class="bu">max</span>())</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>bin_size <span class="op">=</span> <span class="dv">500</span> <span class="cf">if</span> max_listings <span class="op">&lt;</span> <span class="dv">2_000</span> <span class="cf">else</span> <span class="dv">1_000</span></span>
@@ -478,7 +512,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>        ax, map_data, <span class="st">"listings"</span>, inner_outer_boundaries,</span>
 <span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>        cmap<span class="op">=</span>listing_cmap, norm<span class="op">=</span>listing_norm,</span>
 <span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"</span><span class="sc">{</span>snapshot<span class="sc">.</span>data_date<span class="sc">:</span><span class="op">%</span>Y <span class="sc">·</span> <span class="op">%</span>d <span class="op">%</span>b<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"</span><span class="sc">{</span>snapshot<span class="sc">.</span>data_date<span class="sc">:</span><span class="op">%</span>Y<span class="sc">}</span><span class="ss">"</span>)</span>
 <span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> axes[<span class="bu">len</span>(annual_snapshot_dates):]:</span>
 <span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>    ax.set_axis_off()</span>
@@ -493,12 +527,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a>    ticks<span class="op">=</span>colour_ticks, <span class="bu">format</span><span class="op">=</span><span class="st">"</span><span class="sc">{x:,.0f}</span><span class="st">"</span>, spacing<span class="op">=</span><span class="st">"proportional"</span>,</span>
 <span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a>    shrink<span class="op">=</span><span class="fl">0.72</span>, aspect<span class="op">=</span><span class="dv">45</span>, pad<span class="op">=</span><span class="fl">0.045</span>, drawedges<span class="op">=</span><span class="va">True</span>,</span>
 <span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a>colourbar.set_label(<span class="st">"Airbnb listings per borough"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, labelpad<span class="op">=</span><span class="dv">7</span>)</span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a>colourbar.set_label(<span class="st">"Number of Airbnb listings"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, labelpad<span class="op">=</span><span class="dv">7</span>)</span>
 <span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a>colourbar.ax.tick_params(labelsize<span class="op">=</span><span class="dv">9</span>, length<span class="op">=</span><span class="dv">3</span>, width<span class="op">=</span><span class="fl">0.6</span>, color<span class="op">=</span><span class="st">"0.4"</span>)</span>
 <span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a>colourbar.outline.set_visible(<span class="va">False</span>)</span>
 <span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a>colourbar.dividers.set_color(<span class="st">"white"</span>)</span>
 <span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a>colourbar.dividers.set_linewidth(<span class="fl">0.5</span>)</span>
-<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Airbnb listings by London borough, 2022–2026"</span>)</span>
+<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Figure 1: Airbnb listings across London boroughs (2022–2026)"</span>)</span>
 <span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
@@ -508,13 +542,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-</section>
-<section id="listings-and-housing-stock" class="level2">
-<h2 class="anchored" data-anchor-id="listings-and-housing-stock">Listings and housing stock</h2>
-<p>The maps use the Airbnb neighbourhood GeoJSON, dissolved to boroughs. The Inner/Outer grouping follows the London Plan’s <a href="https://www.london.gov.uk/publications/annex-2-inner-and-outer-london-boroughs">borough classification</a>.</p>
-<p>Table 100 provides dwelling totals for each local authority. The ODS workbook is read by year so the 2022-2025 housing-stock change can be compared with listings; the 2026 snapshot is compared with the latest available 2025 stock estimate.</p>
-<p>The growth chart compares the percentage change in Airbnb listings and housing stock for each borough from 2022 to 2025. A zero baseline makes percentage growth undefined for that measure, so its bar is omitted.</p>
-<div id="e338c31e" class="cell" data-execution_count="11">
+<p>Turning over to London’s housing market, the growth in housing stock in the past 5 years has been relatively muted, registering a <strong>‘{python}f”{}“’</strong> increase, from xx million to xx million. Comparing the growth in Airbnb listings and housing stock across the London boroughs (<u>Figure 2</u>),</p>
+<ul>
+<li><p>Inner London boroughs exhibit higher growth in Airbnb listings compared to housing stock.</p></li>
+<li><p>xx areas saw the growth of Airbnb listings outstrip that of their housing supply, by up to <strong>‘{python}f”{}“’</strong> times.</p></li>
+</ul>
+<div id="08ffa2e0" class="cell" data-execution_count="11">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>listing_counts <span class="op">=</span> yearly_borough.pivot(</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span><span class="st">"area_key"</span>, columns<span class="op">=</span><span class="st">"year"</span>, values<span class="op">=</span><span class="st">"listings"</span></span>
@@ -540,7 +573,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    value_name<span class="op">=</span><span class="st">"growth_pct"</span>,</span>
 <span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="a844b19c" class="cell" data-execution_count="12">
+<div id="35893abc" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">14</span>, <span class="dv">9</span>), sharex<span class="op">=</span><span class="va">True</span>, layout<span class="op">=</span><span class="st">"constrained"</span>)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot the growth comparison bar charts for Inner and Outer London boroughs</span></span>
@@ -560,7 +593,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>handles, labels <span class="op">=</span> axes[<span class="dv">0</span>].get_legend_handles_labels()</span>
 <span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>fig.legend(handles, labels, loc<span class="op">=</span><span class="st">"outside lower center"</span>, ncols<span class="op">=</span><span class="dv">2</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Airbnb listings and housing stock growth by borough, 2022–2025"</span>)</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Figure 2:Airbnb listings and housing stock growth by borough, 2022–2025"</span>)</span>
 <span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
@@ -570,11 +603,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-</section>
-<section id="airbnb-listings-as-a-share-of-housing-stock" class="level2">
-<h2 class="anchored" data-anchor-id="airbnb-listings-as-a-share-of-housing-stock">Airbnb listings as a share of housing stock</h2>
-<p>The map uses Jenks natural breaks to group boroughs with similar ratios into up to five classes. The legend shows the percentage ranges used to colour the boroughs.</p>
-<div id="1bdfad4a" class="cell" data-execution_count="13">
+<p>Further examination of the Airbnb listings as a proportion of housing supply (<u>Figure 3</u>) revealed that across all London boroughs, an average of <strong>‘{python}f”{}“’</strong> of housing supply were listed on Airbnb. At a localised level, inner London boroughs of xx exhibited higher than average proportion of Airbnb listings compared to their respective housing supply, with up to 8% of housing supply listed on Airbnb.</p>
+<div id="ac5bfe34" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Use the latest 2026 listing snapshot</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>latest_listings <span class="op">=</span> yearly_borough.loc[</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    yearly_borough[<span class="st">"year"</span>].eq(<span class="dv">2026</span>),</span>
@@ -619,7 +649,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>    listing_stock_summary[<span class="st">"listings"</span>], listing_stock_summary[<span class="st">"housing_stock"</span>]</span>
 <span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="e4006f02" class="cell" data-execution_count="14">
+<div id="dda1bc9c" class="cell" data-execution_count="14">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>ratio_column <span class="op">=</span> <span class="st">"listings_pct_housing_stock"</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Use Jenks class upper bounds to assign each borough its map colour</span></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>ratio_breaks <span class="op">=</span> jenks_breaks(listing_stock_ratio[ratio_column])</span>
@@ -632,7 +662,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    plot_borough_choropleth(</span>
 <span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>        ax, listing_stock_ratio, <span class="st">"ratio_class"</span>, inner_outer_boundaries,</span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>        legend<span class="op">=</span><span class="va">True</span>, legend_kwds<span class="op">=</span>{<span class="st">"title"</span>: <span class="st">"Listings as </span><span class="sc">% o</span><span class="st">f dwellings"</span>, <span class="st">"loc"</span>: <span class="st">"lower left"</span>},</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>        legend<span class="op">=</span><span class="va">True</span>, legend_kwds<span class="op">=</span>{<span class="st">"title"</span>: <span class="st">"Listings as </span><span class="sc">% o</span><span class="st">f housing stock"</span>, <span class="st">"loc"</span>: <span class="st">"lower left"</span>},</span>
 <span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>        missing_kwds<span class="op">=</span>{<span class="st">"color"</span>: <span class="st">"#dddddd"</span>, <span class="st">"label"</span>: <span class="st">"No data"</span>},</span>
 <span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    )</span>
 <span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    class_labels <span class="op">=</span> [<span class="ss">f"≤ </span><span class="sc">{</span>ratio_breaks[<span class="dv">0</span>]<span class="sc">:.2f}</span><span class="ss">%"</span>]</span>
@@ -641,7 +671,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>    ]</span>
 <span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> legend_text, label <span class="kw">in</span> <span class="bu">zip</span>(ax.get_legend().get_texts(), class_labels):</span>
 <span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>        legend_text.set_text(label)</span>
-<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"2026 Airbnb listings as a share of 2025 dwelling stock by borough"</span>)</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Figure 3: Airbnb listings as a share of housing stock"</span>)</span>
 <span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
@@ -651,7 +681,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<div id="3477b5e0" class="cell" data-execution_count="15">
+<div id="9f9c5802" class="cell" data-execution_count="15">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="dv">5</span>))</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>bars <span class="op">=</span> ax.bar(</span>
@@ -678,6 +708,31 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
+<p><strong>Analysis of the relative growth of Airbnb listings as compared to housing supply across the London boroughs reinforces the point that the impact of Airbnb is localised. The Opposition’s claim is a projected and generalised one, when it is the localised impacts that truly matter.</strong></p>
+</section>
+<section id="potential-scale-of-regulatory-contravention" class="level3">
+<h3 class="anchored" data-anchor-id="potential-scale-of-regulatory-contravention">1.2 Potential scale of regulatory contravention</h3>
+<p>Around [X] entire-home listings indicate 90 or more nights let per year, but they cannot be counted as breaches until planning permission has been checked. They are concentrated in [named inner London boroughs]; in [X] areas, listings above the 90-night threshold account for approximately [X%–X%] of entire-home listings.</p>
+<p>The scale of this issue may be larger than what can be currently estimated, as landlords are found to be creating multiple listings for their properties to get around the rules for short-lets (Benjamin and Lynn, 2025).</p>
+<p>That said, concerns stemming from the regulatory perspective are focused on a specific sub-segment of the Airbnb market, entire homes. Further, the impact of regulatory contravention on the wider housing market must be further investigated and proven. Hence, for the Opposition to claim that Airbnb is ‘out of control’ from this perspective is once again a convenient but blunt one.</p>
+<p><strong>On balance, the Mayor’s office should take a strategic approach towards the Opposition’s claim, by critically looking the specific areas of concern to formulate targeted interventions that support the sustainability of short-term lets in London.</strong></p>
+<div style="page-break-after: always;"></div>
+</section>
+</section>
+<section id="a-critical-review-where-might-greater-control-indeed-be-required" class="level2">
+<h2 class="anchored" data-anchor-id="a-critical-review-where-might-greater-control-indeed-be-required">2. A critical review: Where might greater ‘control’ indeed be required?</h2>
+<p>The Opposition has set the tone that claiming back ‘control’ necessitates all ‘professional landlords’ being mandated to register their properties and pay increased council tax. This policy proposal has practical questions that are unanswered, and our analysis will break it down by examining –</p>
+<ul>
+<li><p>Who these ‘professional landlords’ are and how large this group is</p></li>
+<li><p>What the corresponding scale of impact might look like</p></li>
+</ul>
+<section id="defining-professional-landlords" class="level3">
+<h3 class="anchored" data-anchor-id="defining-professional-landlords">2.1 Defining ‘professional landlords’</h3>
+</section>
+<section id="sizing-up-the-scale-of-properties-that-could-be-impacted-by-the-oppositions-proposal" class="level3">
+<h3 class="anchored" data-anchor-id="sizing-up-the-scale-of-properties-that-could-be-impacted-by-the-oppositions-proposal">2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal</h3>
+</section>
+</section>
 </section>
 
 </main>
