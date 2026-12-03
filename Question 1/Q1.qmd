@@ -49,15 +49,26 @@ jupyter:
 ```{python}
 import io
 import re
-import numpy as np
-import pandas as pd
 from urllib.request import urlopen
+
 import geopandas as gpd
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 import seaborn as sns
 
+# Data source URLs
 BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
 GEOJSON_URL = BASE_URL + "London-neighbourhoods.geojson"
+
+INNER_OUTER_BOUNDARIES_URL = (
+    "https://data.london.gov.uk/download/2jrxd/"
+    "804d24b9-eb2f-4ba6-86ff-977e419d26c1/lp-falp-2006-inner-outer-london-shp.zip"
+)
+HOUSING_STOCK_URL = (
+    "https://assets.publishing.service.gov.uk/media/"
+    "6a0dcbb05c3c79da61662e38/LiveTable100.ods"
+)
 
 listing_index = urlopen(BASE_URL).read().decode("utf-8")
 listing_files = [
@@ -109,6 +120,13 @@ listings_all = pd.concat(
     ignore_index=True,
 )
 neighbourhoods = gpd.read_file(GEOJSON_URL)
+with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
+    inner_outer_boundaries = gpd.read_file(io.BytesIO(response.read()))
+inner_outer_boundaries = inner_outer_boundaries.to_crs(neighbourhoods.crs)
+housing_workbook = pd.ExcelFile(
+    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
+    engine="odf",
+)
 ```
 
 ```{python}
@@ -346,17 +364,6 @@ The maps use the Airbnb neighbourhood GeoJSON, dissolved to boroughs. The Inner/
 Table 100 provides dwelling totals for each local authority. The ODS workbook is read by year so the 2022-2025 housing-stock change can be compared with listings; the 2026 snapshot is compared with the latest available 2025 stock estimate.
 
 ```{python}
-HOUSING_STOCK_URL = (
-    "https://assets.publishing.service.gov.uk/media/"
-    "6a0dcbb05c3c79da61662e38/LiveTable100.ods"
-)
-
-housing_workbook = pd.ExcelFile(
-    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
-    engine="odf",
-)
-
-
 def read_housing_stock(year):
     raw = pd.read_excel(
         housing_workbook,
