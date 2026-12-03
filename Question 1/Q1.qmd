@@ -1,6 +1,6 @@
 ---
 title: "Is Airbnb out of control in London?"
-author: "Jinyi Chen"
+author: "Data Orbiters"
 date: last-modified
 execute:
   echo: true
@@ -324,13 +324,13 @@ for index, year in enumerate(range(2022, 2027)):
         edgecolor="white",
         linewidth=0.4,
         legend=(index == 4),
-        legend_kwds={"label": "Listings per borough"},
+        legend_kwds={"label": "Number of listings"},
         ax=ax,
     )
     snapshot_date = annual_snapshot_dates.loc[
         annual_snapshot_dates["year"].eq(year), "data_date"
     ].iloc[0]
-    ax.set_title(f"{year} ({snapshot_date:%d %b})")
+    ax.set_title(f"{year}")
     ax.set_axis_off()
 
 axes[-1].set_axis_off()
@@ -497,7 +497,7 @@ sns.barplot(
     ax=ax,
 )
 ax.set(
-    title="Listings and housing stock growth, 2022-2025",
+    title="Airbnb listings and housing stock growth, 2022-2025",
     xlabel="",
     ylabel="Growth (%)",
 )
