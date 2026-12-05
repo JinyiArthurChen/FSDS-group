@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Data Orbiters">
-<meta name="dcterms.date" content="2026-12-03">
+<meta name="dcterms.date" content="2026-12-05">
 
 <title>Is Airbnb out of control in London?</title>
 <style>
@@ -116,7 +116,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 3, 2026</p>
+      <p class="date">December 5, 2026</p>
     </div>
   </div>
   
@@ -128,7 +128,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div id="04cc3ada" class="cell" data-execution_count="1">
+<div id="4b2797b8" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Import the libraries</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> io</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
@@ -139,9 +139,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> BoundaryNorm</span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="2b7e214f" class="cell" data-execution_count="2">
+<div id="5a67f52b" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Public data sources used in the analysis</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>BASE_URL <span class="op">=</span> <span class="st">"https://orca.casa.ucl.ac.uk/~jreades/data/"</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -181,7 +182,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    <span class="st">"richmond"</span>: <span class="st">"richmond upon thames"</span>,</span>
 <span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="5fdd147f" class="cell" data-execution_count="3">
+<div id="3431a8ec" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Apply the same borough matching rules to all datasets</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normalise_area(values):</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> (</span>
@@ -237,7 +238,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>    stock[<span class="st">"year"</span>] <span class="op">=</span> year</span>
 <span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> stock.dropna(subset<span class="op">=</span>[<span class="st">"area_key"</span>, <span class="st">"housing_stock"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="d1fe6b38" class="cell" data-execution_count="4">
+<div id="35143689" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># A non-positive total leaves the percentage undefined</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> percentage_of(part, total):</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> part <span class="op">/</span> total.where(total <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">*</span> <span class="dv">100</span></span>
@@ -246,7 +247,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> percentage_growth(start, end):</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (end <span class="op">/</span> start.where(start <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> <span class="dv">100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="dca76e93" class="cell" data-execution_count="5">
+<div id="c641b575" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot a choropleth map of London boroughs</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_borough_choropleth(ax, data, column, outlines, cmap<span class="op">=</span><span class="st">"YlOrRd"</span>, <span class="op">**</span>plot_options):</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    data.plot(</span>
@@ -256,7 +257,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    outlines.boundary.plot(ax<span class="op">=</span>ax, color<span class="op">=</span><span class="st">"#444444"</span>, linewidth<span class="op">=</span><span class="fl">0.7</span>)</span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    ax.set_axis_off()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="b05171b0" class="cell" data-execution_count="6">
+<div id="8ece9b0b" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> jenks_breaks(values, max_classes<span class="op">=</span><span class="dv">5</span>):</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Return the upper boundary of each class</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    ordered_values <span class="op">=</span> <span class="bu">sorted</span>(values.dropna())</span>
@@ -286,180 +287,249 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    )</span>
 <span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [ordered_values[index <span class="op">-</span> <span class="dv">1</span>] <span class="cf">for</span> index <span class="kw">in</span> best_splits] <span class="op">+</span> [ordered_values[<span class="op">-</span><span class="dv">1</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="db44902d" class="cell" data-execution_count="7">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read the directory index once to find the snapshot filenames</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>listing_index <span class="op">=</span> urlopen(BASE_URL).read().decode(<span class="st">"utf-8"</span>)</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>listing_files <span class="op">=</span> [</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    (</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        filename,</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        pd.to_datetime(</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>            re.match(<span class="vs">r"</span><span class="dv">\d</span><span class="op">{4}</span><span class="vs">-</span><span class="op">?</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-</span><span class="op">?</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">"</span>, filename)</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>            .group()</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>            .replace(<span class="st">"-"</span>, <span class="st">""</span>),</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>            <span class="bu">format</span><span class="op">=</span><span class="st">"%Y%m</span><span class="sc">%d</span><span class="st">"</span>,</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>            errors<span class="op">=</span><span class="st">"coerce"</span>,</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        ),</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> filename <span class="kw">in</span> <span class="bu">sorted</span>(<span class="bu">set</span>(re.findall(</span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        <span class="vs">r"</span><span class="dv">\d</span><span class="op">{4}</span><span class="vs">-</span><span class="op">?</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-</span><span class="op">?</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-London-listings</span><span class="ch">\.</span><span class="vs">csv</span><span class="ch">\.</span><span class="vs">gz"</span>,</span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        listing_index,</span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    )))</span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Select dates before downloading the CSVs so only the annual snapshots are read</span></span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>snapshot_files <span class="op">=</span> pd.DataFrame(listing_files, columns<span class="op">=</span>[<span class="st">"filename"</span>, <span class="st">"data_date"</span>])</span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>snapshot_files[<span class="st">"year"</span>] <span class="op">=</span> snapshot_files[<span class="st">"data_date"</span>].dt.year</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>snapshot_files <span class="op">=</span> snapshot_files.loc[snapshot_files[<span class="st">"year"</span>].between(<span class="dv">2022</span>, <span class="dv">2026</span>)]</span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>latest_dates <span class="op">=</span> snapshot_files.groupby(<span class="st">"year"</span>)[<span class="st">"data_date"</span>].transform(<span class="st">"max"</span>)</span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>snapshot_files <span class="op">=</span> snapshot_files.loc[snapshot_files[<span class="st">"data_date"</span>].eq(latest_dates)]</span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>listings_all <span class="op">=</span> pd.concat(</span>
-<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>    [read_listings_file(row.filename, row.data_date) <span class="cf">for</span> row <span class="kw">in</span> snapshot_files.itertuples()],</span>
-<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    ignore_index<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>neighbourhoods <span class="op">=</span> gpd.read_file(GEOJSON_URL)</span>
+<div id="549b81bf" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Columns needed to profile hosts, listings, prices, and availability in Question 2.</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>Q2_SOURCE_COLUMNS <span class="op">=</span> [</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"id"</span>, <span class="st">"host_id"</span>, <span class="st">"host_name"</span>, <span class="st">"host_since"</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"host_listings_count"</span>, <span class="st">"host_total_listings_count"</span>,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"neighbourhood_cleansed"</span>, <span class="st">"room_type"</span>, <span class="st">"property_type"</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"price"</span>, <span class="st">"minimum_nights"</span>, <span class="st">"maximum_nights"</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"availability_365"</span>, <span class="st">"number_of_reviews_ltm"</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"estimated_occupancy_l365d"</span>, <span class="st">"estimated_revenue_l365d"</span>,</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"calculated_host_listings_count"</span>,</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"calculated_host_listings_count_entire_homes"</span>,</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"calculated_host_listings_count_private_rooms"</span>,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"calculated_host_listings_count_shared_rooms"</span>, <span class="st">"last_review"</span>,</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co"># These fields should be numeric; conversion errors are kept as missing for review.</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>Q2_NUMERIC_COLUMNS <span class="op">=</span> [</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"host_listings_count"</span>, <span class="st">"host_total_listings_count"</span>,</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"minimum_nights"</span>, <span class="st">"maximum_nights"</span>, <span class="st">"availability_365"</span>,</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"number_of_reviews_ltm"</span>, <span class="st">"estimated_occupancy_l365d"</span>,</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"estimated_revenue_l365d"</span>, <span class="st">"calculated_host_listings_count"</span>,</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"calculated_host_listings_count_entire_homes"</span>,</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">"calculated_host_listings_count_private_rooms"</span>,</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">"calculated_host_listings_count_shared_rooms"</span>,</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="co"># Read one Inside Airbnb snapshot while preserving identifiers as text.</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> read_q2_listings_file(filename, data_date):</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    q2_raw <span class="op">=</span> pd.read_csv(</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>        BASE_URL <span class="op">+</span> filename,</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>        usecols<span class="op">=</span><span class="kw">lambda</span> column: column <span class="kw">in</span> Q2_SOURCE_COLUMNS,</span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>        dtype<span class="op">=</span><span class="st">"string"</span>,</span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>        low_memory<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>    )</span>
 <span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="co"># Download zipped Inner and Outer London shapefile and align CRS with neighbourhoods</span></span>
-<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
-<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> urlopen(INNER_OUTER_BOUNDARIES_URL, timeout<span class="op">=</span><span class="dv">60</span>) <span class="im">as</span> response:</span>
-<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>        inner_outer_boundaries <span class="op">=</span> gpd.read_file(io.BytesIO(response.read()))</span>
-<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a>    inner_outer_boundaries <span class="op">=</span> inner_outer_boundaries.to_crs(neighbourhoods.crs)</span>
-<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> (URLError, <span class="pp">TimeoutError</span>):</span>
-<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a>    inner_outer_boundaries <span class="op">=</span> <span class="va">None</span></span>
-<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a><span class="co"># Load the ODS housing stock workbook into memory using the ODF engine</span></span>
-<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a>housing_workbook <span class="op">=</span> pd.ExcelFile(</span>
-<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a>    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout<span class="op">=</span><span class="dv">60</span>).read()),</span>
-<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a>    engine<span class="op">=</span><span class="st">"odf"</span>,</span>
-<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Keep a stable schema even when a snapshot omits an optional source column.</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> column <span class="kw">in</span> Q2_SOURCE_COLUMNS:</span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> column <span class="kw">not</span> <span class="kw">in</span> q2_raw.columns:</span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>            q2_raw[column] <span class="op">=</span> pd.NA</span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a>    q2_raw <span class="op">=</span> q2_raw[Q2_SOURCE_COLUMNS].copy()</span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Preserve the original row position to support later data-quality checks.</span></span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a>    q2_raw.insert(<span class="dv">0</span>, <span class="st">"source_row"</span>, np.arange(<span class="dv">1</span>, <span class="bu">len</span>(q2_raw) <span class="op">+</span> <span class="dv">1</span>))</span>
+<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a>    q2 <span class="op">=</span> q2_raw.rename(</span>
+<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a>        columns<span class="op">=</span>{<span class="st">"id"</span>: <span class="st">"listing_id"</span>, <span class="st">"neighbourhood_cleansed"</span>: <span class="st">"borough"</span>}</span>
+<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Trim text and treat blank strings as missing values.</span></span>
+<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> column <span class="kw">in</span> q2.select_dtypes(include<span class="op">=</span><span class="st">"string"</span>).columns:</span>
+<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a>        q2[column] <span class="op">=</span> q2[column].<span class="bu">str</span>.strip().replace(<span class="st">""</span>, pd.NA)</span>
+<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create matching keys for borough summaries and host-name review.</span></span>
+<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a>    q2[<span class="st">"area_key"</span>] <span class="op">=</span> normalise_area(q2[<span class="st">"borough"</span>])</span>
+<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a>    q2[<span class="st">"host_name_key"</span>] <span class="op">=</span> (</span>
+<span id="cb7-54"><a href="#cb7-54" aria-hidden="true" tabindex="-1"></a>        q2[<span class="st">"host_name"</span>].<span class="bu">str</span>.casefold().<span class="bu">str</span>.replace(<span class="vs">r"</span><span class="dv">\s</span><span class="op">+</span><span class="vs">"</span>, <span class="st">" "</span>, regex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb7-55"><a href="#cb7-55" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb7-56"><a href="#cb7-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-57"><a href="#cb7-57" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Parse dates and numeric fields without discarding rows with invalid values.</span></span>
+<span id="cb7-58"><a href="#cb7-58" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> column <span class="kw">in</span> [<span class="st">"host_since"</span>, <span class="st">"last_review"</span>]:</span>
+<span id="cb7-59"><a href="#cb7-59" aria-hidden="true" tabindex="-1"></a>        q2[column] <span class="op">=</span> pd.to_datetime(q2[column], errors<span class="op">=</span><span class="st">"coerce"</span>)</span>
+<span id="cb7-60"><a href="#cb7-60" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> column <span class="kw">in</span> Q2_NUMERIC_COLUMNS:</span>
+<span id="cb7-61"><a href="#cb7-61" aria-hidden="true" tabindex="-1"></a>        q2[column] <span class="op">=</span> pd.to_numeric(q2[column], errors<span class="op">=</span><span class="st">"coerce"</span>)</span>
+<span id="cb7-62"><a href="#cb7-62" aria-hidden="true" tabindex="-1"></a>    q2[<span class="st">"price_numeric"</span>] <span class="op">=</span> pd.to_numeric(</span>
+<span id="cb7-63"><a href="#cb7-63" aria-hidden="true" tabindex="-1"></a>        q2[<span class="st">"price"</span>].<span class="bu">str</span>.replace(<span class="vs">r"</span><span class="pp">[^0-9.</span><span class="ch">\-</span><span class="pp">]</span><span class="vs">"</span>, <span class="st">""</span>, regex<span class="op">=</span><span class="va">True</span>),</span>
+<span id="cb7-64"><a href="#cb7-64" aria-hidden="true" tabindex="-1"></a>        errors<span class="op">=</span><span class="st">"coerce"</span>,</span>
+<span id="cb7-65"><a href="#cb7-65" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb7-66"><a href="#cb7-66" aria-hidden="true" tabindex="-1"></a>    q2[<span class="st">"data_date"</span>] <span class="op">=</span> data_date</span>
+<span id="cb7-67"><a href="#cb7-67" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> q2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="aca8078f" class="cell" data-execution_count="8">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Build the normalised lookup key set for Inner London boroughs</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>inner_area_keys <span class="op">=</span> <span class="bu">set</span>(</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    normalise_area(pd.Series(<span class="bu">list</span>(INNER_BOROUGHS))).dropna()</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Clean neighbourhood names and generate normalised matching keys</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>neighbourhoods[<span class="st">"borough"</span>] <span class="op">=</span> neighbourhoods[<span class="st">"neighbourhood"</span>].<span class="bu">str</span>.strip()</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>neighbourhoods[<span class="st">"area_key"</span>] <span class="op">=</span> normalise_area(</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    neighbourhoods[<span class="st">"borough"</span>]</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Merge neighbourhood polygons into borough-level boundaries by area_key</span></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>borough_boundaries <span class="op">=</span> (</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    neighbourhoods[[<span class="st">"borough"</span>, <span class="st">"area_key"</span>, <span class="st">"geometry"</span>]]</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    .dropna(subset<span class="op">=</span>[<span class="st">"area_key"</span>])</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    .dissolve(</span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>        by<span class="op">=</span><span class="st">"area_key"</span>,</span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>        aggfunc<span class="op">=</span>{<span class="st">"borough"</span>: <span class="st">"first"</span>},</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    .reset_index()</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Collect all borough keys present in the boundary dataset</span></span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>london_area_keys <span class="op">=</span> <span class="bu">set</span>(borough_boundaries[<span class="st">"area_key"</span>].dropna())</span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a><span class="co"># Use the London Plan inner list and the borough boundary coverage to define Outer London</span></span>
-<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>outer_area_keys <span class="op">=</span> london_area_keys <span class="op">-</span> inner_area_keys</span>
-<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Map each normalised borough key to its Inner or Outer London classification</span></span>
-<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>london_area_by_key <span class="op">=</span> <span class="bu">dict</span>.fromkeys(inner_area_keys, <span class="st">"Inner London"</span>)</span>
-<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>london_area_by_key.update(<span class="bu">dict</span>.fromkeys(outer_area_keys, <span class="st">"Outer London"</span>))</span>
-<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Assign the Inner and Outer London label to each borough boundary</span></span>
-<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>borough_boundaries[<span class="st">"london_area"</span>] <span class="op">=</span> borough_boundaries[<span class="st">"area_key"</span>].<span class="bu">map</span>(</span>
-<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>    london_area_by_key</span>
-<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a><span class="co"># Build fallback Inner/Outer boundaries from dissolved boroughs if the external download failed</span></span>
-<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> inner_outer_boundaries <span class="kw">is</span> <span class="va">None</span>:</span>
-<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>    inner_outer_boundaries <span class="op">=</span> borough_boundaries.dissolve(by<span class="op">=</span><span class="st">"london_area"</span>)</span>
+<div id="9188a1e9" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read the directory index once to find the snapshot filenames</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>listing_index <span class="op">=</span> urlopen(BASE_URL).read().decode(<span class="st">"utf-8"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>listing_files <span class="op">=</span> [</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    (</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        filename,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        pd.to_datetime(</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>            re.match(<span class="vs">r"</span><span class="dv">\d</span><span class="op">{4}</span><span class="vs">-</span><span class="op">?</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-</span><span class="op">?</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">"</span>, filename)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>            .group()</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>            .replace(<span class="st">"-"</span>, <span class="st">""</span>),</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>            <span class="bu">format</span><span class="op">=</span><span class="st">"%Y%m</span><span class="sc">%d</span><span class="st">"</span>,</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>            errors<span class="op">=</span><span class="st">"coerce"</span>,</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        ),</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> filename <span class="kw">in</span> <span class="bu">sorted</span>(<span class="bu">set</span>(re.findall(</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>        <span class="vs">r"</span><span class="dv">\d</span><span class="op">{4}</span><span class="vs">-</span><span class="op">?</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-</span><span class="op">?</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-London-listings</span><span class="ch">\.</span><span class="vs">csv</span><span class="ch">\.</span><span class="vs">gz"</span>,</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>        listing_index,</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    )))</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Select dates before downloading the CSVs so only the annual snapshots are read</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>snapshot_files <span class="op">=</span> pd.DataFrame(listing_files, columns<span class="op">=</span>[<span class="st">"filename"</span>, <span class="st">"data_date"</span>])</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>snapshot_files[<span class="st">"year"</span>] <span class="op">=</span> snapshot_files[<span class="st">"data_date"</span>].dt.year</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>snapshot_files <span class="op">=</span> snapshot_files.loc[snapshot_files[<span class="st">"year"</span>].between(<span class="dv">2022</span>, <span class="dv">2026</span>)]</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>latest_dates <span class="op">=</span> snapshot_files.groupby(<span class="st">"year"</span>)[<span class="st">"data_date"</span>].transform(<span class="st">"max"</span>)</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>snapshot_files <span class="op">=</span> snapshot_files.loc[snapshot_files[<span class="st">"data_date"</span>].eq(latest_dates)]</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>listings_all <span class="op">=</span> pd.concat(</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>    [read_listings_file(row.filename, row.data_date) <span class="cf">for</span> row <span class="kw">in</span> snapshot_files.itertuples()],</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>    ignore_index<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>neighbourhoods <span class="op">=</span> gpd.read_file(GEOJSON_URL)</span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a><span class="co"># Download zipped Inner and Outer London shapefile and align CRS with neighbourhoods</span></span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> urlopen(INNER_OUTER_BOUNDARIES_URL, timeout<span class="op">=</span><span class="dv">60</span>) <span class="im">as</span> response:</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>        inner_outer_boundaries <span class="op">=</span> gpd.read_file(io.BytesIO(response.read()))</span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>    inner_outer_boundaries <span class="op">=</span> inner_outer_boundaries.to_crs(neighbourhoods.crs)</span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> (URLError, <span class="pp">TimeoutError</span>):</span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>    inner_outer_boundaries <span class="op">=</span> <span class="va">None</span></span>
 <span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a><span class="co"># Match listings to the borough boundaries using the cleaned names</span></span>
-<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>listings_all[<span class="st">"area_key"</span>] <span class="op">=</span> normalise_area(listings_all[<span class="st">"borough"</span>])</span>
-<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine Table 100 totals for the two comparison years.</span></span>
-<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>housing_stock <span class="op">=</span> pd.concat(</span>
-<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>    [read_housing_stock(housing_workbook, year) <span class="cf">for</span> year <span class="kw">in</span> (<span class="dv">2022</span>, <span class="dv">2025</span>)],</span>
-<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>    ignore_index<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a><span class="co"># Keep one housing stock record per London borough and year</span></span>
-<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a>housing_stock <span class="op">=</span> housing_stock.loc[</span>
-<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>    housing_stock[<span class="st">"area_key"</span>].isin(london_area_keys)</span>
-<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>].drop_duplicates([<span class="st">"year"</span>, <span class="st">"area_key"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a><span class="co"># Load the ODS housing stock workbook into memory using the ODF engine</span></span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>housing_workbook <span class="op">=</span> pd.ExcelFile(</span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout<span class="op">=</span><span class="dv">60</span>).read()),</span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>    engine<span class="op">=</span><span class="st">"odf"</span>,</span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="83bccacc" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Build the normalised lookup key set for Inner London boroughs</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>inner_area_keys <span class="op">=</span> <span class="bu">set</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    normalise_area(pd.Series(<span class="bu">list</span>(INNER_BOROUGHS))).dropna()</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Clean neighbourhood names and generate normalised matching keys</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>neighbourhoods[<span class="st">"borough"</span>] <span class="op">=</span> neighbourhoods[<span class="st">"neighbourhood"</span>].<span class="bu">str</span>.strip()</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>neighbourhoods[<span class="st">"area_key"</span>] <span class="op">=</span> normalise_area(</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    neighbourhoods[<span class="st">"borough"</span>]</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Merge neighbourhood polygons into borough-level boundaries by area_key</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>borough_boundaries <span class="op">=</span> (</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    neighbourhoods[[<span class="st">"borough"</span>, <span class="st">"area_key"</span>, <span class="st">"geometry"</span>]]</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    .dropna(subset<span class="op">=</span>[<span class="st">"area_key"</span>])</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    .dissolve(</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>        by<span class="op">=</span><span class="st">"area_key"</span>,</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>        aggfunc<span class="op">=</span>{<span class="st">"borough"</span>: <span class="st">"first"</span>},</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    .reset_index()</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Collect all borough keys present in the boundary dataset</span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>london_area_keys <span class="op">=</span> <span class="bu">set</span>(borough_boundaries[<span class="st">"area_key"</span>].dropna())</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a><span class="co"># Use the London Plan inner list and the borough boundary coverage to define Outer London</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>outer_area_keys <span class="op">=</span> london_area_keys <span class="op">-</span> inner_area_keys</span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Map each normalised borough key to its Inner or Outer London classification</span></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>london_area_by_key <span class="op">=</span> <span class="bu">dict</span>.fromkeys(inner_area_keys, <span class="st">"Inner London"</span>)</span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>london_area_by_key.update(<span class="bu">dict</span>.fromkeys(outer_area_keys, <span class="st">"Outer London"</span>))</span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Assign the Inner and Outer London label to each borough boundary</span></span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a>borough_boundaries[<span class="st">"london_area"</span>] <span class="op">=</span> borough_boundaries[<span class="st">"area_key"</span>].<span class="bu">map</span>(</span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a>    london_area_by_key</span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a><span class="co"># Build fallback Inner/Outer boundaries from dissolved boroughs if the external download failed</span></span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> inner_outer_boundaries <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb9-41"><a href="#cb9-41" aria-hidden="true" tabindex="-1"></a>    inner_outer_boundaries <span class="op">=</span> borough_boundaries.dissolve(by<span class="op">=</span><span class="st">"london_area"</span>)</span>
+<span id="cb9-42"><a href="#cb9-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-43"><a href="#cb9-43" aria-hidden="true" tabindex="-1"></a><span class="co"># Match listings to the borough boundaries using the cleaned names</span></span>
+<span id="cb9-44"><a href="#cb9-44" aria-hidden="true" tabindex="-1"></a>listings_all[<span class="st">"area_key"</span>] <span class="op">=</span> normalise_area(listings_all[<span class="st">"borough"</span>])</span>
+<span id="cb9-45"><a href="#cb9-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-46"><a href="#cb9-46" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine Table 100 totals for the two comparison years.</span></span>
+<span id="cb9-47"><a href="#cb9-47" aria-hidden="true" tabindex="-1"></a>housing_stock <span class="op">=</span> pd.concat(</span>
+<span id="cb9-48"><a href="#cb9-48" aria-hidden="true" tabindex="-1"></a>    [read_housing_stock(housing_workbook, year) <span class="cf">for</span> year <span class="kw">in</span> (<span class="dv">2022</span>, <span class="dv">2025</span>)],</span>
+<span id="cb9-49"><a href="#cb9-49" aria-hidden="true" tabindex="-1"></a>    ignore_index<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb9-50"><a href="#cb9-50" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-51"><a href="#cb9-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-52"><a href="#cb9-52" aria-hidden="true" tabindex="-1"></a><span class="co"># Keep one housing stock record per London borough and year</span></span>
+<span id="cb9-53"><a href="#cb9-53" aria-hidden="true" tabindex="-1"></a>housing_stock <span class="op">=</span> housing_stock.loc[</span>
+<span id="cb9-54"><a href="#cb9-54" aria-hidden="true" tabindex="-1"></a>    housing_stock[<span class="st">"area_key"</span>].isin(london_area_keys)</span>
+<span id="cb9-55"><a href="#cb9-55" aria-hidden="true" tabindex="-1"></a>].drop_duplicates([<span class="st">"year"</span>, <span class="st">"area_key"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="airbnb-listings-by-borough-over-time" class="level2">
 <h2 class="anchored" data-anchor-id="airbnb-listings-by-borough-over-time">Airbnb listings by borough over time</h2>
 <p>Each map uses the latest available snapshot for that year. The maps share 500-listing bands below 2,000 and 1,000-listing bands at higher counts. Dark outlines mark the London Plan’s Inner and Outer London areas.</p>
-<div id="c00b85aa" class="cell" data-execution_count="9">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>annual_snapshot_dates <span class="op">=</span> (</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    snapshot_files[[<span class="st">"year"</span>, <span class="st">"data_date"</span>]].drop_duplicates().sort_values(<span class="st">"year"</span>)</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Count unique listings per borough and snapshot year</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>yearly_borough <span class="op">=</span> (</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    listings_all.assign(year<span class="op">=</span>listings_all[<span class="st">"data_date"</span>].dt.year)</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    .groupby([<span class="st">"year"</span>, <span class="st">"area_key"</span>], as_index<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    .agg(listings<span class="op">=</span>(<span class="st">"listing_id"</span>, <span class="st">"nunique"</span>))</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="215288d9" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>annual_snapshot_dates <span class="op">=</span> (</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    snapshot_files[[<span class="st">"year"</span>, <span class="st">"data_date"</span>]].drop_duplicates().sort_values(<span class="st">"year"</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Count unique listings per borough and snapshot year</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>yearly_borough <span class="op">=</span> (</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    listings_all.assign(year<span class="op">=</span>listings_all[<span class="st">"data_date"</span>].dt.year)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    .groupby([<span class="st">"year"</span>, <span class="st">"area_key"</span>], as_index<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    .agg(listings<span class="op">=</span>(<span class="st">"listing_id"</span>, <span class="st">"nunique"</span>))</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="292dbc86" class="cell" data-execution_count="10">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute class bin edges: 500-unit steps up to 2,000, then 1,000-unit steps above</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>max_listings <span class="op">=</span> <span class="bu">int</span>(yearly_borough[<span class="st">"listings"</span>].<span class="bu">max</span>())</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>bin_size <span class="op">=</span> <span class="dv">500</span> <span class="cf">if</span> max_listings <span class="op">&lt;</span> <span class="dv">2_000</span> <span class="cf">else</span> <span class="dv">1_000</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>upper_edge <span class="op">=</span> (max_listings <span class="op">//</span> bin_size <span class="op">+</span> <span class="dv">1</span>) <span class="op">*</span> bin_size</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>listing_bins <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">0</span>, <span class="bu">min</span>(upper_edge, <span class="dv">2_000</span>) <span class="op">+</span> <span class="dv">1</span>, <span class="dv">500</span>))</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>listing_bins <span class="op">+=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">3_000</span>, upper_edge <span class="op">+</span> <span class="dv">1</span>, <span class="dv">1_000</span>))</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Build a discrete colormap and boundary normaliser matching the listing bins</span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>listing_cmap <span class="op">=</span> plt.get_cmap(<span class="st">"YlOrRd"</span>, <span class="bu">len</span>(listing_bins) <span class="op">-</span> <span class="dv">1</span>)</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>listing_norm <span class="op">=</span> BoundaryNorm(listing_bins, listing_cmap.N)</span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">13</span>, <span class="dv">8</span>), layout<span class="op">=</span><span class="st">"constrained"</span>)</span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>axes <span class="op">=</span> axes.ravel()</span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot a choropleth map for each annual snapshot</span></span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, snapshot <span class="kw">in</span> <span class="bu">zip</span>(axes, annual_snapshot_dates.itertuples(index<span class="op">=</span><span class="va">False</span>)):</span>
-<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    counts <span class="op">=</span> yearly_borough.loc[</span>
-<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>        yearly_borough[<span class="st">"year"</span>].eq(snapshot.year), [<span class="st">"area_key"</span>, <span class="st">"listings"</span>]</span>
-<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>    ]</span>
-<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    map_data <span class="op">=</span> borough_boundaries.merge(counts, on<span class="op">=</span><span class="st">"area_key"</span>, how<span class="op">=</span><span class="st">"left"</span>)</span>
-<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    <span class="co"># A borough absent from this snapshot has zero recorded listings</span></span>
-<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>    map_data[<span class="st">"listings"</span>] <span class="op">=</span> map_data[<span class="st">"listings"</span>].fillna(<span class="dv">0</span>)</span>
-<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>    plot_borough_choropleth(</span>
-<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>        ax, map_data, <span class="st">"listings"</span>, inner_outer_boundaries,</span>
-<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>        cmap<span class="op">=</span>listing_cmap, norm<span class="op">=</span>listing_norm,</span>
-<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"</span><span class="sc">{</span>snapshot<span class="sc">.</span>data_date<span class="sc">:</span><span class="op">%</span>Y <span class="sc">·</span> <span class="op">%</span>d <span class="op">%</span>b<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> axes[<span class="bu">len</span>(annual_snapshot_dates):]:</span>
-<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>    ax.set_axis_off()</span>
-<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>colour_scale <span class="op">=</span> plt.cm.ScalarMappable(norm<span class="op">=</span>listing_norm, cmap<span class="op">=</span>listing_cmap)</span>
-<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>tick_step <span class="op">=</span> <span class="dv">500</span> <span class="cf">if</span> upper_edge <span class="op">&lt;=</span> <span class="dv">4_000</span> <span class="cf">else</span> <span class="dv">2_000</span></span>
-<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>colour_ticks <span class="op">=</span> [edge <span class="cf">for</span> edge <span class="kw">in</span> listing_bins <span class="cf">if</span> edge <span class="op">%</span> tick_step <span class="op">==</span> <span class="dv">0</span>]</span>
-<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> colour_ticks[<span class="op">-</span><span class="dv">1</span>] <span class="op">!=</span> upper_edge:</span>
-<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>    colour_ticks.append(upper_edge)</span>
-<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a>colourbar <span class="op">=</span> fig.colorbar(</span>
-<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a>    colour_scale, ax<span class="op">=</span>axes.tolist(), orientation<span class="op">=</span><span class="st">"horizontal"</span>,</span>
-<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a>    ticks<span class="op">=</span>colour_ticks, <span class="bu">format</span><span class="op">=</span><span class="st">"</span><span class="sc">{x:,.0f}</span><span class="st">"</span>, spacing<span class="op">=</span><span class="st">"proportional"</span>,</span>
-<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a>    shrink<span class="op">=</span><span class="fl">0.72</span>, aspect<span class="op">=</span><span class="dv">45</span>, pad<span class="op">=</span><span class="fl">0.045</span>, drawedges<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a>colourbar.set_label(<span class="st">"Airbnb listings per borough"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, labelpad<span class="op">=</span><span class="dv">7</span>)</span>
-<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a>colourbar.ax.tick_params(labelsize<span class="op">=</span><span class="dv">9</span>, length<span class="op">=</span><span class="dv">3</span>, width<span class="op">=</span><span class="fl">0.6</span>, color<span class="op">=</span><span class="st">"0.4"</span>)</span>
-<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a>colourbar.outline.set_visible(<span class="va">False</span>)</span>
-<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a>colourbar.dividers.set_color(<span class="st">"white"</span>)</span>
-<span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a>colourbar.dividers.set_linewidth(<span class="fl">0.5</span>)</span>
-<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Airbnb listings by London borough, 2022–2026"</span>)</span>
-<span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="62416ddc" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute class bin edges: 500-unit steps up to 2,000, then 1,000-unit steps above</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>max_listings <span class="op">=</span> <span class="bu">int</span>(yearly_borough[<span class="st">"listings"</span>].<span class="bu">max</span>())</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>bin_size <span class="op">=</span> <span class="dv">500</span> <span class="cf">if</span> max_listings <span class="op">&lt;</span> <span class="dv">2_000</span> <span class="cf">else</span> <span class="dv">1_000</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>upper_edge <span class="op">=</span> (max_listings <span class="op">//</span> bin_size <span class="op">+</span> <span class="dv">1</span>) <span class="op">*</span> bin_size</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>listing_bins <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">0</span>, <span class="bu">min</span>(upper_edge, <span class="dv">2_000</span>) <span class="op">+</span> <span class="dv">1</span>, <span class="dv">500</span>))</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>listing_bins <span class="op">+=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">3_000</span>, upper_edge <span class="op">+</span> <span class="dv">1</span>, <span class="dv">1_000</span>))</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Build a discrete colormap and boundary normaliser matching the listing bins</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>listing_cmap <span class="op">=</span> plt.get_cmap(<span class="st">"YlOrRd"</span>, <span class="bu">len</span>(listing_bins) <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>listing_norm <span class="op">=</span> BoundaryNorm(listing_bins, listing_cmap.N)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">13</span>, <span class="dv">8</span>), layout<span class="op">=</span><span class="st">"constrained"</span>)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>axes <span class="op">=</span> axes.ravel()</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot a choropleth map for each annual snapshot</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, snapshot <span class="kw">in</span> <span class="bu">zip</span>(axes, annual_snapshot_dates.itertuples(index<span class="op">=</span><span class="va">False</span>)):</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    counts <span class="op">=</span> yearly_borough.loc[</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>        yearly_borough[<span class="st">"year"</span>].eq(snapshot.year), [<span class="st">"area_key"</span>, <span class="st">"listings"</span>]</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    map_data <span class="op">=</span> borough_boundaries.merge(counts, on<span class="op">=</span><span class="st">"area_key"</span>, how<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="co"># A borough absent from this snapshot has zero recorded listings</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    map_data[<span class="st">"listings"</span>] <span class="op">=</span> map_data[<span class="st">"listings"</span>].fillna(<span class="dv">0</span>)</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    plot_borough_choropleth(</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>        ax, map_data, <span class="st">"listings"</span>, inner_outer_boundaries,</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>        cmap<span class="op">=</span>listing_cmap, norm<span class="op">=</span>listing_norm,</span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"</span><span class="sc">{</span>snapshot<span class="sc">.</span>data_date<span class="sc">:</span><span class="op">%</span>Y <span class="sc">·</span> <span class="op">%</span>d <span class="op">%</span>b<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> axes[<span class="bu">len</span>(annual_snapshot_dates):]:</span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>    ax.set_axis_off()</span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>colour_scale <span class="op">=</span> plt.cm.ScalarMappable(norm<span class="op">=</span>listing_norm, cmap<span class="op">=</span>listing_cmap)</span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>tick_step <span class="op">=</span> <span class="dv">500</span> <span class="cf">if</span> upper_edge <span class="op">&lt;=</span> <span class="dv">4_000</span> <span class="cf">else</span> <span class="dv">2_000</span></span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>colour_ticks <span class="op">=</span> [edge <span class="cf">for</span> edge <span class="kw">in</span> listing_bins <span class="cf">if</span> edge <span class="op">%</span> tick_step <span class="op">==</span> <span class="dv">0</span>]</span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> colour_ticks[<span class="op">-</span><span class="dv">1</span>] <span class="op">!=</span> upper_edge:</span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>    colour_ticks.append(upper_edge)</span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>colourbar <span class="op">=</span> fig.colorbar(</span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a>    colour_scale, ax<span class="op">=</span>axes.tolist(), orientation<span class="op">=</span><span class="st">"horizontal"</span>,</span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a>    ticks<span class="op">=</span>colour_ticks, <span class="bu">format</span><span class="op">=</span><span class="st">"</span><span class="sc">{x:,.0f}</span><span class="st">"</span>, spacing<span class="op">=</span><span class="st">"proportional"</span>,</span>
+<span id="cb11-40"><a href="#cb11-40" aria-hidden="true" tabindex="-1"></a>    shrink<span class="op">=</span><span class="fl">0.72</span>, aspect<span class="op">=</span><span class="dv">45</span>, pad<span class="op">=</span><span class="fl">0.045</span>, drawedges<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb11-41"><a href="#cb11-41" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-42"><a href="#cb11-42" aria-hidden="true" tabindex="-1"></a>colourbar.set_label(<span class="st">"Airbnb listings per borough"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, labelpad<span class="op">=</span><span class="dv">7</span>)</span>
+<span id="cb11-43"><a href="#cb11-43" aria-hidden="true" tabindex="-1"></a>colourbar.ax.tick_params(labelsize<span class="op">=</span><span class="dv">9</span>, length<span class="op">=</span><span class="dv">3</span>, width<span class="op">=</span><span class="fl">0.6</span>, color<span class="op">=</span><span class="st">"0.4"</span>)</span>
+<span id="cb11-44"><a href="#cb11-44" aria-hidden="true" tabindex="-1"></a>colourbar.outline.set_visible(<span class="va">False</span>)</span>
+<span id="cb11-45"><a href="#cb11-45" aria-hidden="true" tabindex="-1"></a>colourbar.dividers.set_color(<span class="st">"white"</span>)</span>
+<span id="cb11-46"><a href="#cb11-46" aria-hidden="true" tabindex="-1"></a>colourbar.dividers.set_linewidth(<span class="fl">0.5</span>)</span>
+<span id="cb11-47"><a href="#cb11-47" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Airbnb listings by London borough, 2022–2026"</span>)</span>
+<span id="cb11-48"><a href="#cb11-48" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-11-output-1.png" width="1251" height="782" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-12-output-1.png" width="1251" height="782" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -470,58 +540,58 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The maps use the Airbnb neighbourhood GeoJSON, dissolved to boroughs. The Inner/Outer grouping follows the London Plan’s <a href="https://www.london.gov.uk/publications/annex-2-inner-and-outer-london-boroughs">borough classification</a>.</p>
 <p>Table 100 provides dwelling totals for each local authority. The ODS workbook is read by year so the 2022-2025 housing-stock change can be compared with listings; the 2026 snapshot is compared with the latest available 2025 stock estimate.</p>
 <p>The growth chart compares the percentage change in Airbnb listings and housing stock for each borough from 2022 to 2025. A zero baseline makes percentage growth undefined for that measure, so its bar is omitted.</p>
-<div id="42681b11" class="cell" data-execution_count="11">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>listing_counts <span class="op">=</span> yearly_borough.pivot(</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span><span class="st">"area_key"</span>, columns<span class="op">=</span><span class="st">"year"</span>, values<span class="op">=</span><span class="st">"listings"</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>).reindex(index<span class="op">=</span>borough_boundaries[<span class="st">"area_key"</span>])</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>listing_counts <span class="op">=</span> listing_counts.fillna(<span class="dv">0</span>).reindex(columns<span class="op">=</span>[<span class="dv">2022</span>, <span class="dv">2025</span>])</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>housing_counts <span class="op">=</span> housing_stock.pivot(</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span><span class="st">"area_key"</span>, columns<span class="op">=</span><span class="st">"year"</span>, values<span class="op">=</span><span class="st">"housing_stock"</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>).reindex(columns<span class="op">=</span>[<span class="dv">2022</span>, <span class="dv">2025</span>])</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>growth_comparison <span class="op">=</span> borough_boundaries[[<span class="st">"area_key"</span>, <span class="st">"borough"</span>, <span class="st">"london_area"</span>]].copy()</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>growth_comparison[<span class="st">"Airbnb listings"</span>] <span class="op">=</span> growth_comparison[<span class="st">"area_key"</span>].<span class="bu">map</span>(</span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    percentage_growth(listing_counts[<span class="dv">2022</span>], listing_counts[<span class="dv">2025</span>])</span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>growth_comparison[<span class="st">"Housing stock"</span>] <span class="op">=</span> growth_comparison[<span class="st">"area_key"</span>].<span class="bu">map</span>(</span>
-<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    percentage_growth(housing_counts[<span class="dv">2022</span>], housing_counts[<span class="dv">2025</span>])</span>
-<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Reshape the growth comparison DataFrame for plotting with seaborn</span></span>
-<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>growth_plot <span class="op">=</span> growth_comparison.melt(</span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    id_vars<span class="op">=</span>[<span class="st">"borough"</span>, <span class="st">"london_area"</span>],</span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    value_vars<span class="op">=</span>[<span class="st">"Airbnb listings"</span>, <span class="st">"Housing stock"</span>],</span>
-<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    var_name<span class="op">=</span><span class="st">"measure"</span>,</span>
-<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    value_name<span class="op">=</span><span class="st">"growth_pct"</span>,</span>
-<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div id="060910be" class="cell" data-execution_count="12">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">14</span>, <span class="dv">9</span>), sharex<span class="op">=</span><span class="va">True</span>, layout<span class="op">=</span><span class="st">"constrained"</span>)</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot the growth comparison bar charts for Inner and Outer London boroughs</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, london_area <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="st">"Inner London"</span>, <span class="st">"Outer London"</span>]):</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    area_data <span class="op">=</span> growth_plot.loc[growth_plot[<span class="st">"london_area"</span>].eq(london_area)]</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    borough_order <span class="op">=</span> growth_comparison.loc[</span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        growth_comparison[<span class="st">"london_area"</span>].eq(london_area)</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    ].sort_values(<span class="st">"Airbnb listings"</span>, ascending<span class="op">=</span><span class="va">False</span>)[<span class="st">"borough"</span>]</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    sns.barplot(</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>        data<span class="op">=</span>area_data, x<span class="op">=</span><span class="st">"growth_pct"</span>, y<span class="op">=</span><span class="st">"borough"</span>, hue<span class="op">=</span><span class="st">"measure"</span>,</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        order<span class="op">=</span>borough_order, hue_order<span class="op">=</span>[<span class="st">"Airbnb listings"</span>, <span class="st">"Housing stock"</span>],</span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        palette<span class="op">=</span>[<span class="st">"#a63603"</span>, <span class="st">"#377b91"</span>], ax<span class="op">=</span>ax,</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"0.4"</span>, linewidth<span class="op">=</span><span class="fl">0.8</span>)</span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(title<span class="op">=</span>london_area, xlabel<span class="op">=</span><span class="st">"Growth (%)"</span>, ylabel<span class="op">=</span><span class="st">""</span>)</span>
-<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    ax.get_legend().remove()</span>
+<div id="db932e1a" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>listing_counts <span class="op">=</span> yearly_borough.pivot(</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span><span class="st">"area_key"</span>, columns<span class="op">=</span><span class="st">"year"</span>, values<span class="op">=</span><span class="st">"listings"</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>).reindex(index<span class="op">=</span>borough_boundaries[<span class="st">"area_key"</span>])</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>listing_counts <span class="op">=</span> listing_counts.fillna(<span class="dv">0</span>).reindex(columns<span class="op">=</span>[<span class="dv">2022</span>, <span class="dv">2025</span>])</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>housing_counts <span class="op">=</span> housing_stock.pivot(</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span><span class="st">"area_key"</span>, columns<span class="op">=</span><span class="st">"year"</span>, values<span class="op">=</span><span class="st">"housing_stock"</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>).reindex(columns<span class="op">=</span>[<span class="dv">2022</span>, <span class="dv">2025</span>])</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>growth_comparison <span class="op">=</span> borough_boundaries[[<span class="st">"area_key"</span>, <span class="st">"borough"</span>, <span class="st">"london_area"</span>]].copy()</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>growth_comparison[<span class="st">"Airbnb listings"</span>] <span class="op">=</span> growth_comparison[<span class="st">"area_key"</span>].<span class="bu">map</span>(</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    percentage_growth(listing_counts[<span class="dv">2022</span>], listing_counts[<span class="dv">2025</span>])</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>growth_comparison[<span class="st">"Housing stock"</span>] <span class="op">=</span> growth_comparison[<span class="st">"area_key"</span>].<span class="bu">map</span>(</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    percentage_growth(housing_counts[<span class="dv">2022</span>], housing_counts[<span class="dv">2025</span>])</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>handles, labels <span class="op">=</span> axes[<span class="dv">0</span>].get_legend_handles_labels()</span>
-<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>fig.legend(handles, labels, loc<span class="op">=</span><span class="st">"outside lower center"</span>, ncols<span class="op">=</span><span class="dv">2</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Airbnb listings and housing stock growth by borough, 2022–2025"</span>)</span>
-<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Reshape the growth comparison DataFrame for plotting with seaborn</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>growth_plot <span class="op">=</span> growth_comparison.melt(</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    id_vars<span class="op">=</span>[<span class="st">"borough"</span>, <span class="st">"london_area"</span>],</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>    value_vars<span class="op">=</span>[<span class="st">"Airbnb listings"</span>, <span class="st">"Housing stock"</span>],</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>    var_name<span class="op">=</span><span class="st">"measure"</span>,</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>    value_name<span class="op">=</span><span class="st">"growth_pct"</span>,</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="ee6a708f" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">14</span>, <span class="dv">9</span>), sharex<span class="op">=</span><span class="va">True</span>, layout<span class="op">=</span><span class="st">"constrained"</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot the growth comparison bar charts for Inner and Outer London boroughs</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, london_area <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="st">"Inner London"</span>, <span class="st">"Outer London"</span>]):</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    area_data <span class="op">=</span> growth_plot.loc[growth_plot[<span class="st">"london_area"</span>].eq(london_area)]</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    borough_order <span class="op">=</span> growth_comparison.loc[</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>        growth_comparison[<span class="st">"london_area"</span>].eq(london_area)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    ].sort_values(<span class="st">"Airbnb listings"</span>, ascending<span class="op">=</span><span class="va">False</span>)[<span class="st">"borough"</span>]</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    sns.barplot(</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        data<span class="op">=</span>area_data, x<span class="op">=</span><span class="st">"growth_pct"</span>, y<span class="op">=</span><span class="st">"borough"</span>, hue<span class="op">=</span><span class="st">"measure"</span>,</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        order<span class="op">=</span>borough_order, hue_order<span class="op">=</span>[<span class="st">"Airbnb listings"</span>, <span class="st">"Housing stock"</span>],</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>        palette<span class="op">=</span>[<span class="st">"#a63603"</span>, <span class="st">"#377b91"</span>], ax<span class="op">=</span>ax,</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>    ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"0.4"</span>, linewidth<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(title<span class="op">=</span>london_area, xlabel<span class="op">=</span><span class="st">"Growth (%)"</span>, ylabel<span class="op">=</span><span class="st">""</span>)</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>    ax.get_legend().remove()</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>handles, labels <span class="op">=</span> axes[<span class="dv">0</span>].get_legend_handles_labels()</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>fig.legend(handles, labels, loc<span class="op">=</span><span class="st">"outside lower center"</span>, ncols<span class="op">=</span><span class="dv">2</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Airbnb listings and housing stock growth by borough, 2022–2025"</span>)</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-13-output-1.png" width="1355" height="873" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-14-output-1.png" width="1355" height="873" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -530,106 +600,106 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="airbnb-listings-as-a-share-of-housing-stock" class="level2">
 <h2 class="anchored" data-anchor-id="airbnb-listings-as-a-share-of-housing-stock">Airbnb listings as a share of housing stock</h2>
 <p>The map uses Jenks natural breaks to group boroughs with similar ratios into up to five classes. The legend shows the percentage ranges used to colour the boroughs.</p>
-<div id="e1f028ce" class="cell" data-execution_count="13">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Use the latest 2026 listing snapshot</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>latest_listings <span class="op">=</span> yearly_borough.loc[</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    yearly_borough[<span class="st">"year"</span>].eq(<span class="dv">2026</span>),</span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"area_key"</span>, <span class="st">"listings"</span>],</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute the 2025 housing stock for each borough</span></span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>housing_2025 <span class="op">=</span> housing_stock.loc[</span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    housing_stock[<span class="st">"year"</span>].eq(<span class="dv">2025</span>),</span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"area_key"</span>, <span class="st">"housing_stock"</span>],</span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Merge borough boundaries with the latest listings and 2025 housing stock, calculating the listings-to-housing ratio</span></span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>listing_stock_ratio <span class="op">=</span> borough_boundaries.merge(</span>
-<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>    latest_listings,</span>
-<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>    on<span class="op">=</span><span class="st">"area_key"</span>,</span>
-<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>    how<span class="op">=</span><span class="st">"left"</span>,</span>
-<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>).merge(</span>
-<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>    housing_2025,</span>
-<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>    on<span class="op">=</span><span class="st">"area_key"</span>,</span>
-<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>    how<span class="op">=</span><span class="st">"left"</span>,</span>
-<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a><span class="co"># Fill unlisted boroughs with zero only when the 2026 snapshot exists</span></span>
-<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="dv">2026</span> <span class="kw">in</span> annual_snapshot_dates[<span class="st">"year"</span>].values:</span>
-<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>    listing_stock_ratio[<span class="st">"listings"</span>] <span class="op">=</span> listing_stock_ratio[<span class="st">"listings"</span>].fillna(<span class="dv">0</span>)</span>
-<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Calculate the percentage of listings relative to housing stock, avoiding division by zero</span></span>
-<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>listing_stock_ratio[<span class="st">"listings_pct_housing_stock"</span>] <span class="op">=</span> percentage_of(</span>
-<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>    listing_stock_ratio[<span class="st">"listings"</span>], listing_stock_ratio[<span class="st">"housing_stock"</span>]</span>
-<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a><span class="co"># Sum listings and dwellings before calculating each area’s overall ratio</span></span>
-<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>listing_stock_summary <span class="op">=</span> (</span>
-<span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a>    listing_stock_ratio.groupby(<span class="st">"london_area"</span>, as_index<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a>    .agg(</span>
-<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a>        listings<span class="op">=</span>(<span class="st">"listings"</span>, <span class="st">"sum"</span>),</span>
-<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a>        housing_stock<span class="op">=</span>(<span class="st">"housing_stock"</span>, <span class="st">"sum"</span>),</span>
-<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a>listing_stock_summary[<span class="st">"listings_pct_housing_stock"</span>] <span class="op">=</span> percentage_of(</span>
-<span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>    listing_stock_summary[<span class="st">"listings"</span>], listing_stock_summary[<span class="st">"housing_stock"</span>]</span>
-<span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="00faf469" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Use the latest 2026 listing snapshot</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>latest_listings <span class="op">=</span> yearly_borough.loc[</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    yearly_borough[<span class="st">"year"</span>].eq(<span class="dv">2026</span>),</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"area_key"</span>, <span class="st">"listings"</span>],</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute the 2025 housing stock for each borough</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>housing_2025 <span class="op">=</span> housing_stock.loc[</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    housing_stock[<span class="st">"year"</span>].eq(<span class="dv">2025</span>),</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"area_key"</span>, <span class="st">"housing_stock"</span>],</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Merge borough boundaries with the latest listings and 2025 housing stock, calculating the listings-to-housing ratio</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>listing_stock_ratio <span class="op">=</span> borough_boundaries.merge(</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    latest_listings,</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    on<span class="op">=</span><span class="st">"area_key"</span>,</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    how<span class="op">=</span><span class="st">"left"</span>,</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>).merge(</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>    housing_2025,</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>    on<span class="op">=</span><span class="st">"area_key"</span>,</span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>    how<span class="op">=</span><span class="st">"left"</span>,</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a><span class="co"># Fill unlisted boroughs with zero only when the 2026 snapshot exists</span></span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="dv">2026</span> <span class="kw">in</span> annual_snapshot_dates[<span class="st">"year"</span>].values:</span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>    listing_stock_ratio[<span class="st">"listings"</span>] <span class="op">=</span> listing_stock_ratio[<span class="st">"listings"</span>].fillna(<span class="dv">0</span>)</span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-28"><a href="#cb14-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Calculate the percentage of listings relative to housing stock, avoiding division by zero</span></span>
+<span id="cb14-29"><a href="#cb14-29" aria-hidden="true" tabindex="-1"></a>listing_stock_ratio[<span class="st">"listings_pct_housing_stock"</span>] <span class="op">=</span> percentage_of(</span>
+<span id="cb14-30"><a href="#cb14-30" aria-hidden="true" tabindex="-1"></a>    listing_stock_ratio[<span class="st">"listings"</span>], listing_stock_ratio[<span class="st">"housing_stock"</span>]</span>
+<span id="cb14-31"><a href="#cb14-31" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb14-32"><a href="#cb14-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-33"><a href="#cb14-33" aria-hidden="true" tabindex="-1"></a><span class="co"># Sum listings and dwellings before calculating each area’s overall ratio</span></span>
+<span id="cb14-34"><a href="#cb14-34" aria-hidden="true" tabindex="-1"></a>listing_stock_summary <span class="op">=</span> (</span>
+<span id="cb14-35"><a href="#cb14-35" aria-hidden="true" tabindex="-1"></a>    listing_stock_ratio.groupby(<span class="st">"london_area"</span>, as_index<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb14-36"><a href="#cb14-36" aria-hidden="true" tabindex="-1"></a>    .agg(</span>
+<span id="cb14-37"><a href="#cb14-37" aria-hidden="true" tabindex="-1"></a>        listings<span class="op">=</span>(<span class="st">"listings"</span>, <span class="st">"sum"</span>),</span>
+<span id="cb14-38"><a href="#cb14-38" aria-hidden="true" tabindex="-1"></a>        housing_stock<span class="op">=</span>(<span class="st">"housing_stock"</span>, <span class="st">"sum"</span>),</span>
+<span id="cb14-39"><a href="#cb14-39" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb14-40"><a href="#cb14-40" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb14-41"><a href="#cb14-41" aria-hidden="true" tabindex="-1"></a>listing_stock_summary[<span class="st">"listings_pct_housing_stock"</span>] <span class="op">=</span> percentage_of(</span>
+<span id="cb14-42"><a href="#cb14-42" aria-hidden="true" tabindex="-1"></a>    listing_stock_summary[<span class="st">"listings"</span>], listing_stock_summary[<span class="st">"housing_stock"</span>]</span>
+<span id="cb14-43"><a href="#cb14-43" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="9a083d9e" class="cell" data-execution_count="14">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>ratio_column <span class="op">=</span> <span class="st">"listings_pct_housing_stock"</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Use Jenks class upper bounds to assign each borough its map colour</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>ratio_breaks <span class="op">=</span> jenks_breaks(listing_stock_ratio[ratio_column])</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">7</span>), layout<span class="op">=</span><span class="st">"constrained"</span>)</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> ratio_breaks:</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    listing_stock_ratio[<span class="st">"ratio_class"</span>] <span class="op">=</span> pd.cut(</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>        listing_stock_ratio[ratio_column], bins<span class="op">=</span>[<span class="bu">float</span>(<span class="st">"-inf"</span>)] <span class="op">+</span> ratio_breaks,</span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>        labels<span class="op">=</span><span class="bu">range</span>(<span class="bu">len</span>(ratio_breaks)),</span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    plot_borough_choropleth(</span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>        ax, listing_stock_ratio, <span class="st">"ratio_class"</span>, inner_outer_boundaries,</span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>        legend<span class="op">=</span><span class="va">True</span>, legend_kwds<span class="op">=</span>{<span class="st">"title"</span>: <span class="st">"Listings as </span><span class="sc">% o</span><span class="st">f dwellings"</span>, <span class="st">"loc"</span>: <span class="st">"lower left"</span>},</span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>        missing_kwds<span class="op">=</span>{<span class="st">"color"</span>: <span class="st">"#dddddd"</span>, <span class="st">"label"</span>: <span class="st">"No data"</span>},</span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    class_labels <span class="op">=</span> [<span class="ss">f"≤ </span><span class="sc">{</span>ratio_breaks[<span class="dv">0</span>]<span class="sc">:.2f}</span><span class="ss">%"</span>]</span>
-<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    class_labels <span class="op">+=</span> [</span>
-<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"&gt; </span><span class="sc">{</span>lower<span class="sc">:.2f}</span><span class="ss">% to </span><span class="sc">{</span>upper<span class="sc">:.2f}</span><span class="ss">%"</span> <span class="cf">for</span> lower, upper <span class="kw">in</span> <span class="bu">zip</span>(ratio_breaks, ratio_breaks[<span class="dv">1</span>:])</span>
-<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>    ]</span>
-<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> legend_text, label <span class="kw">in</span> <span class="bu">zip</span>(ax.get_legend().get_texts(), class_labels):</span>
-<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>        legend_text.set_text(label)</span>
-<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"2026 Airbnb listings as a share of 2025 dwelling stock by borough"</span>)</span>
-<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="fafcaa37" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>ratio_column <span class="op">=</span> <span class="st">"listings_pct_housing_stock"</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Use Jenks class upper bounds to assign each borough its map colour</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>ratio_breaks <span class="op">=</span> jenks_breaks(listing_stock_ratio[ratio_column])</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">7</span>), layout<span class="op">=</span><span class="st">"constrained"</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> ratio_breaks:</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    listing_stock_ratio[<span class="st">"ratio_class"</span>] <span class="op">=</span> pd.cut(</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>        listing_stock_ratio[ratio_column], bins<span class="op">=</span>[<span class="bu">float</span>(<span class="st">"-inf"</span>)] <span class="op">+</span> ratio_breaks,</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>        labels<span class="op">=</span><span class="bu">range</span>(<span class="bu">len</span>(ratio_breaks)),</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    plot_borough_choropleth(</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>        ax, listing_stock_ratio, <span class="st">"ratio_class"</span>, inner_outer_boundaries,</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>        legend<span class="op">=</span><span class="va">True</span>, legend_kwds<span class="op">=</span>{<span class="st">"title"</span>: <span class="st">"Listings as </span><span class="sc">% o</span><span class="st">f dwellings"</span>, <span class="st">"loc"</span>: <span class="st">"lower left"</span>},</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>        missing_kwds<span class="op">=</span>{<span class="st">"color"</span>: <span class="st">"#dddddd"</span>, <span class="st">"label"</span>: <span class="st">"No data"</span>},</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>    class_labels <span class="op">=</span> [<span class="ss">f"≤ </span><span class="sc">{</span>ratio_breaks[<span class="dv">0</span>]<span class="sc">:.2f}</span><span class="ss">%"</span>]</span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    class_labels <span class="op">+=</span> [</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"&gt; </span><span class="sc">{</span>lower<span class="sc">:.2f}</span><span class="ss">% to </span><span class="sc">{</span>upper<span class="sc">:.2f}</span><span class="ss">%"</span> <span class="cf">for</span> lower, upper <span class="kw">in</span> <span class="bu">zip</span>(ratio_breaks, ratio_breaks[<span class="dv">1</span>:])</span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> legend_text, label <span class="kw">in</span> <span class="bu">zip</span>(ax.get_legend().get_texts(), class_labels):</span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>        legend_text.set_text(label)</span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"2026 Airbnb listings as a share of 2025 dwelling stock by borough"</span>)</span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-15-output-1.png" width="855" height="683" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-16-output-1.png" width="855" height="683" class="figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
-<div id="e31e1757" class="cell" data-execution_count="15">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="dv">5</span>))</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>bars <span class="op">=</span> ax.bar(</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    listing_stock_summary[<span class="st">"london_area"</span>],</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    listing_stock_summary[<span class="st">"listings_pct_housing_stock"</span>],</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>[<span class="st">"#b84a3a"</span>, <span class="st">"#e5a84b"</span>],</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>ax.bar_label(bars, fmt<span class="op">=</span><span class="st">"</span><span class="sc">%.2f%%</span><span class="st">"</span>, padding<span class="op">=</span><span class="dv">3</span>)</span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">"2026 listings / 2025 dwelling stock"</span>,</span>
-<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">""</span>,</span>
-<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">"Listings as </span><span class="sc">% o</span><span class="st">f dwellings"</span>,</span>
-<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="d4bae761" class="cell" data-execution_count="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="dv">5</span>))</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>bars <span class="op">=</span> ax.bar(</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    listing_stock_summary[<span class="st">"london_area"</span>],</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    listing_stock_summary[<span class="st">"listings_pct_housing_stock"</span>],</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>[<span class="st">"#b84a3a"</span>, <span class="st">"#e5a84b"</span>],</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>ax.bar_label(bars, fmt<span class="op">=</span><span class="st">"</span><span class="sc">%.2f%%</span><span class="st">"</span>, padding<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">"2026 listings / 2025 dwelling stock"</span>,</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">""</span>,</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">"Listings as </span><span class="sc">% o</span><span class="st">f dwellings"</span>,</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-16-output-1.png" width="662" height="470" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-17-output-1.png" width="662" height="470" class="figure-img"></p>
 </figure>
 </div>
 </div>
