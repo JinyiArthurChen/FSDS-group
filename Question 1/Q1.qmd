@@ -57,6 +57,7 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm
 import pandas as pd
+import numpy as np
 import seaborn as sns
 ```
 
@@ -208,6 +209,76 @@ def jenks_breaks(values, max_classes=5):
         key=within_class_error,
     )
     return [ordered_values[index - 1] for index in best_splits] + [ordered_values[-1]]
+```
+
+```{python}
+# Columns needed to profile hosts, listings, prices, and availability in Question 2.
+Q2_SOURCE_COLUMNS = [
+    "id", "host_id", "host_name", "host_since",
+    "host_listings_count", "host_total_listings_count",
+    "neighbourhood_cleansed", "room_type", "property_type",
+    "price", "minimum_nights", "maximum_nights",
+    "availability_365", "number_of_reviews_ltm",
+    "estimated_occupancy_l365d", "estimated_revenue_l365d",
+    "calculated_host_listings_count",
+    "calculated_host_listings_count_entire_homes",
+    "calculated_host_listings_count_private_rooms",
+    "calculated_host_listings_count_shared_rooms", "last_review",
+]
+
+# These fields should be numeric; conversion errors are kept as missing for review.
+Q2_NUMERIC_COLUMNS = [
+    "host_listings_count", "host_total_listings_count",
+    "minimum_nights", "maximum_nights", "availability_365",
+    "number_of_reviews_ltm", "estimated_occupancy_l365d",
+    "estimated_revenue_l365d", "calculated_host_listings_count",
+    "calculated_host_listings_count_entire_homes",
+    "calculated_host_listings_count_private_rooms",
+    "calculated_host_listings_count_shared_rooms",
+]
+
+# Read one Inside Airbnb snapshot while preserving identifiers as text.
+def read_q2_listings_file(filename, data_date):
+    q2_raw = pd.read_csv(
+        BASE_URL + filename,
+        usecols=lambda column: column in Q2_SOURCE_COLUMNS,
+        dtype="string",
+        low_memory=False,
+    )
+
+    # Keep a stable schema even when a snapshot omits an optional source column.
+    for column in Q2_SOURCE_COLUMNS:
+        if column not in q2_raw.columns:
+            q2_raw[column] = pd.NA
+    q2_raw = q2_raw[Q2_SOURCE_COLUMNS].copy()
+
+    # Preserve the original row position to support later data-quality checks.
+    q2_raw.insert(0, "source_row", np.arange(1, len(q2_raw) + 1))
+    q2 = q2_raw.rename(
+        columns={"id": "listing_id", "neighbourhood_cleansed": "borough"}
+    )
+
+    # Trim text and treat blank strings as missing values.
+    for column in q2.select_dtypes(include="string").columns:
+        q2[column] = q2[column].str.strip().replace("", pd.NA)
+
+    # Create matching keys for borough summaries and host-name review.
+    q2["area_key"] = normalise_area(q2["borough"])
+    q2["host_name_key"] = (
+        q2["host_name"].str.casefold().str.replace(r"\s+", " ", regex=True)
+    )
+
+    # Parse dates and numeric fields without discarding rows with invalid values.
+    for column in ["host_since", "last_review"]:
+        q2[column] = pd.to_datetime(q2[column], errors="coerce")
+    for column in Q2_NUMERIC_COLUMNS:
+        q2[column] = pd.to_numeric(q2[column], errors="coerce")
+    q2["price_numeric"] = pd.to_numeric(
+        q2["price"].str.replace(r"[^0-9.\-]", "", regex=True),
+        errors="coerce",
+    )
+    q2["data_date"] = data_date
+    return q2
 ```
 
 ```{python}
@@ -541,3 +612,6 @@ plt.tight_layout()
 
 plt.show()
 ```
+
+
+
