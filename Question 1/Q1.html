@@ -54,7 +54,11 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">On this page</h2>
    
   <ul class="collapse">
-  <li><a href="#airbnb-listings-by-borough-over-time" id="toc-airbnb-listings-by-borough-over-time" class="nav-link active" data-scroll-target="#airbnb-listings-by-borough-over-time">Airbnb listings by borough over time</a></li>
+  <li><a href="#reusable-functions" id="toc-reusable-functions" class="nav-link active" data-scroll-target="#reusable-functions">Reusable functions</a></li>
+  <li><a href="#shared-chart-styling" id="toc-shared-chart-styling" class="nav-link" data-scroll-target="#shared-chart-styling">Shared chart styling</a></li>
+  <li><a href="#data-loading-and-cleaning" id="toc-data-loading-and-cleaning" class="nav-link" data-scroll-target="#data-loading-and-cleaning">Data loading and cleaning</a></li>
+  <li><a href="#figure-outputs" id="toc-figure-outputs" class="nav-link" data-scroll-target="#figure-outputs">Figure outputs</a></li>
+  <li><a href="#airbnb-listings-by-borough-over-time" id="toc-airbnb-listings-by-borough-over-time" class="nav-link" data-scroll-target="#airbnb-listings-by-borough-over-time">Airbnb listings by borough over time</a></li>
   <li><a href="#listings-and-housing-stock" id="toc-listings-and-housing-stock" class="nav-link" data-scroll-target="#listings-and-housing-stock">Listings and housing stock</a></li>
   <li><a href="#airbnb-listings-as-a-share-of-housing-stock" id="toc-airbnb-listings-as-a-share-of-housing-stock" class="nav-link" data-scroll-target="#airbnb-listings-as-a-share-of-housing-stock">Airbnb listings as a share of housing stock</a></li>
   <li><a href="#question-2-host-and-listing-analysis" id="toc-question-2-host-and-listing-analysis" class="nav-link" data-scroll-target="#question-2-host-and-listing-analysis">Question 2: host and listing analysis</a></li>
@@ -94,14 +98,26 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
+<section id="reusable-functions" class="level2">
+<h2 class="anchored" data-anchor-id="reusable-functions">Reusable functions</h2>
+</section>
+<section id="shared-chart-styling" class="level2">
+<h2 class="anchored" data-anchor-id="shared-chart-styling">Shared chart styling</h2>
+</section>
+<section id="data-loading-and-cleaning" class="level2">
+<h2 class="anchored" data-anchor-id="data-loading-and-cleaning">Data loading and cleaning</h2>
+</section>
+<section id="figure-outputs" class="level2">
+<h2 class="anchored" data-anchor-id="figure-outputs">Figure outputs</h2>
+</section>
 <section id="airbnb-listings-by-borough-over-time" class="level2">
 <h2 class="anchored" data-anchor-id="airbnb-listings-by-borough-over-time">Airbnb listings by borough over time</h2>
 <p>Each map uses the latest available snapshot for that year. The maps share 500-listing bands below 2,000 and 1,000-listing bands at higher counts. Dark outlines mark the London Plan’s Inner and Outer London areas.</p>
-<div id="b757a31b" class="cell" data-execution_count="12">
+<div id="4082c62d" class="cell" data-execution_count="13">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-13-output-1.png" width="1251" height="782" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-14-output-1.png" width="1251" height="782" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -112,11 +128,11 @@ ul.task-list li input[type="checkbox"] {
 <p>The maps use the Airbnb neighbourhood GeoJSON, dissolved to boroughs. The Inner/Outer grouping follows the London Plan’s <a href="https://www.london.gov.uk/publications/annex-2-inner-and-outer-london-boroughs">borough classification</a>.</p>
 <p>Table 100 provides dwelling totals for each local authority. The ODS workbook is read by year so the 2022-2025 housing-stock change can be compared with listings; the 2026 snapshot is compared with the latest available 2025 stock estimate.</p>
 <p>The growth chart compares the percentage change in Airbnb listings and housing stock for each borough from 2022 to 2025. A zero baseline makes percentage growth undefined for that measure, so its bar is omitted.</p>
-<div id="e0eb89d8" class="cell" data-execution_count="14">
+<div id="12568f3e" class="cell" data-execution_count="15">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-15-output-1.png" width="1355" height="873" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-16-output-1.png" width="1355" height="873" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -125,20 +141,20 @@ ul.task-list li input[type="checkbox"] {
 <section id="airbnb-listings-as-a-share-of-housing-stock" class="level2">
 <h2 class="anchored" data-anchor-id="airbnb-listings-as-a-share-of-housing-stock">Airbnb listings as a share of housing stock</h2>
 <p>The map uses Jenks natural breaks to group boroughs with similar ratios into up to five classes. The legend shows the percentage ranges used to colour the boroughs.</p>
-<div id="b35051ef" class="cell" data-execution_count="16">
+<div id="9bbe4794" class="cell" data-execution_count="17">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-17-output-1.png" width="855" height="683" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-18-output-1.png" width="855" height="683" class="figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
-<div id="d25790a5" class="cell" data-execution_count="17">
+<div id="3cea1bc2" class="cell" data-execution_count="18">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-18-output-1.png" width="662" height="470" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-19-output-1.png" width="683" height="491" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -149,21 +165,21 @@ ul.task-list li input[type="checkbox"] {
 <section id="host-groups-and-occupancy-patterns" class="level3">
 <h3 class="anchored" data-anchor-id="host-groups-and-occupancy-patterns">Host groups and occupancy patterns</h3>
 <p>Bars compare host counts and the share of listings held by each host group.</p>
-<div id="8934a893" class="cell" data-execution_count="19">
+<div id="a0d1a1ac" class="cell" data-execution_count="20">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-20-output-1.png" width="1355" height="587" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-21-output-1.png" width="1355" height="587" class="figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
 <p>Estimated occupied nights, reviews and available calendar dates are shown separately; the latter two are not bookings.</p>
-<div id="5ed6061a" class="cell" data-execution_count="20">
+<div id="0f904ed8" class="cell" data-execution_count="21">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-21-output-1.png" width="1739" height="587" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-22-output-1.png" width="1739" height="587" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -172,11 +188,11 @@ ul.task-list li input[type="checkbox"] {
 <section id="estimated-annual-revenue-for-hosts-with-more-than-two-listings" class="level3">
 <h3 class="anchored" data-anchor-id="estimated-annual-revenue-for-hosts-with-more-than-two-listings">Estimated annual revenue for hosts with more than two listings</h3>
 <p>Gross listing revenue is not personal income; the red line is the <a href="https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/placeofresidencebylocalauthorityashetable8">ONS provisional 2026 London median full-time pay benchmark</a>.</p>
-<div id="73335754" class="cell" data-execution_count="21">
+<div id="ec33cd99" class="cell" data-execution_count="22">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-22-output-1.png" width="1163" height="587" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-23-output-1.png" width="1163" height="587" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -185,11 +201,11 @@ ul.task-list li input[type="checkbox"] {
 <section id="professional-landlord-proxy-by-borough" class="level3">
 <h3 class="anchored" data-anchor-id="professional-landlord-proxy-by-borough">Professional-landlord proxy by borough</h3>
 <p>Each borough is shaded by its qualifying entire-home listings as a share of all listings (host has at least two entire homes).</p>
-<div id="1dbc5a74" class="cell" data-execution_count="22">
+<div id="67592e0d" class="cell" data-execution_count="23">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-23-output-1.png" width="1160" height="862" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-24-output-1.png" width="1160" height="862" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -198,11 +214,11 @@ ul.task-list li input[type="checkbox"] {
 <section id="listings-potentially-affected-by-the-proxy" class="level3">
 <h3 class="anchored" data-anchor-id="listings-potentially-affected-by-the-proxy">Listings potentially affected by the proxy</h3>
 <p>Bars compare qualifying entire-home listings with all listings held by those hosts, each as a share of all unique listings.</p>
-<div id="c6bdb539" class="cell" data-execution_count="23">
+<div id="5689e630" class="cell" data-execution_count="24">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-24-output-1.png" width="1067" height="587" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-25-output-1.png" width="1067" height="587" class="figure-img"></p>
 </figure>
 </div>
 </div>
