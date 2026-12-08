@@ -989,24 +989,38 @@ q2_total_listings = len(q2_listing_analysis)
 Bars compare host counts and the share of listings held by each host group.
 
 ```{python}
-fig, axes = plt.subplots(1, 2, figsize=(14, 6), layout="constrained")
-labels = ["Single-listing\nhost", "Other multi-\nlisting host", "Company-like\nproxy"]
-
-draw_bar_chart(
-    axes[0], labels, q2_host_counts,
-    colours=HOST_TYPE_COLOURS, label_format="{:,.0f}",
+q2_plot_data = q2_listing_analysis.loc[
+    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+].copy()
+q2_plot_data["estimated_occupancy_l365d"] = pd.to_numeric(
+    q2_plot_data["estimated_occupancy_l365d"], errors="coerce"
 )
-style_chart_axis(axes[0], title="Hosts by archetype", ylabel="Number of hosts")
+q2_plot_data = q2_plot_data.dropna(
+    subset=["host_archetype", "estimated_occupancy_l365d"]
+)
 
-draw_bar_chart(
-    axes[1], labels, q2_listing_shares,
-    colours=HOST_TYPE_COLOURS, label_format="%.1f%%",
+fig, ax = plt.subplots(figsize=(10, 6), layout="constrained")
+sns.boxplot(
+    data=q2_plot_data,
+    x="host_archetype",
+    y="estimated_occupancy_l365d",
+    order=q2_archetype_order,
+    showfliers=False,
+    color=CHART_COLOURS["box"],
+    ax=ax,
 )
 style_chart_axis(
-    axes[1], title="Listing share by archetype",
-    ylabel="Share of all unique listings (%)",
+    ax,
+    title="Estimated occupancy by host archetype",
+    xlabel="Host archetype",
+    ylabel="Estimated occupied nights in the past 365 days",
 )
-fig.suptitle(f"Host groups in the {q2_snapshot_date:%d %b %Y} snapshot")
+ax.set_xticks(
+    range(len(q2_archetype_order)),
+    labels=["Single-listing\nhost", "Other multi-listing\nhost", "Company-like\nproxy"],
+)
+ax.set_ylim(0, 365)
+ax.grid(axis="y", alpha=0.25)
 plt.show()
 ```
 
