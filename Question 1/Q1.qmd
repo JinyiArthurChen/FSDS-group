@@ -3,7 +3,7 @@ title: Data Orbiter's Group Project
 author: "Data Orbiters"
 date: last-modified
 execute:
-  echo: true
+  echo: false
   freeze: true
 format:
   html:
@@ -95,6 +95,7 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm
 import pandas as pd
+import numpy as np
 import seaborn as sns
 ```
 
@@ -138,6 +139,8 @@ AREA_ALIASES = {
     "richmond": "richmond upon thames",
 }
 ```
+
+## Reusable functions
 
 ```{python}
 # Apply the same borough matching rules to all datasets
@@ -249,6 +252,354 @@ def jenks_breaks(values, max_classes=5):
 ```
 
 ```{python}
+# Keep only the listing, host, room type, occupancy and revenue fields used in Q2.
+Q2_SOURCE_COLUMNS = [
+    "id", "host_id", "host_name",
+    "neighbourhood_cleansed", "room_type",
+    "estimated_occupancy_l365d", "estimated_revenue_l365d",
+]
+# Convert the two numeric measures; text that cannot be read as a number becomes missing.
+Q2_NUMERIC_COLUMNS = ["estimated_occupancy_l365d", "estimated_revenue_l365d"]
+# Read one Inside Airbnb snapshot while preserving identifiers as text.
+def read_q2_listings_file(filename, data_date):
+    q2_raw = pd.read_csv(
+        BASE_URL + filename,
+        usecols=lambda column: column in Q2_SOURCE_COLUMNS,
+        dtype="string",
+        low_memory=False,
+    )
+
+    # Keep a stable schema even when a snapshot omits an optional source column.
+    for column in Q2_SOURCE_COLUMNS:
+        if column not in q2_raw.columns:
+            q2_raw[column] = pd.NA
+    q2_raw = q2_raw[Q2_SOURCE_COLUMNS].copy()
+
+    # Preserve the original row position to support later data-quality checks.
+    
+    q2 = q2_raw.rename(
+        columns={"id": "listing_id", "neighbourhood_cleansed": "borough"}
+    )
+
+    # Trim text and treat blank strings as missing values.
+    for column in q2.select_dtypes(include="string").columns:
+        q2[column] = q2[column].str.strip().replace("", pd.NA)
+
+    # Create matching keys for borough summaries and host-name review.
+    q2["area_key"] = normalise_area(q2["borough"])
+    q2["host_name_key"] = (
+        q2["host_name"].str.casefold().str.replace(r"\s+", " ", regex=True)
+    )
+
+    # Convert occupancy and revenue to numbers; unparseable values are left blank.
+    for column in Q2_NUMERIC_COLUMNS:
+        q2[column] = pd.to_numeric(q2[column], errors="coerce")
+    q2["data_date"] = data_date
+    return q2
+```
+
+```{python}
+# Explicit thresholds keep host classifications transparent and easy to revise.
+Q2_PROFESSIONAL_ENTIRE_HOME_MIN = 2
+Q2_COMPANY_LARGE_PORTFOLIO_MIN = 10
+Q2_COMPANY_NAME_PATTERN = (
+    r"\b(?:property management|management|lettings?|rentals?|"
+    r"serviced apartments?|holiday homes?|accommodation|short lets?)\b"
+)
+
+
+# Audit the raw snapshot before deduplication or host-level aggregation.
+def summarise_q2_data_quality(raw_listings):
+    duplicate_listing_rows = (
+        raw_listings["listing_id"].notna()
+        & raw_listings["listing_id"].duplicated(keep="first")
+    )
+    checks = [
+        ("Rows in source snapshot", len(raw_listings)),
+        ("Unique non-missing listing IDs", raw_listings["listing_id"].nunique()),
+        ("Rows with missing listing ID", raw_listings["listing_id"].isna().sum()),
+        ("Repeated listing-ID rows beyond first", duplicate_listing_rows.sum()),
+        ("Rows with missing host ID", raw_listings["host_id"].isna().sum()),
+        ("Rows with missing borough", raw_listings["borough"].isna().sum()),
+        ("Rows with missing room type", raw_listings["room_type"].isna().sum()),
+        ("Rows with price text but unparsed numeric price",
+         (raw_listings["price"].notna() & raw_listings["price_numeric"].isna()).sum()),
+        ("Rows with missing estimated occupancy",
+         raw_listings["estimated_occupancy_l365d"].isna().sum()),
+        ("Rows with missing estimated revenue",
+         raw_listings["estimated_revenue_l365d"].isna().sum()),
+    ]
+    return pd.DataFrame(checks, columns=["quality_check", "count"])
+
+
+# Build host portfolios from unique listing IDs, then attach host-level labels to listings.
+def build_q2_host_profiles(source_listings):
+    listing_data = (
+        source_listings.dropna(subset=["listing_id"])
+        .drop_duplicates(subset="listing_id", keep="first")
+        .copy()
+    )
+    known_hosts = listing_data.dropna(subset=["host_id"]).copy()
+
+    host_profiles = (
+        known_hosts.groupby("host_id", as_index=False)
+        .agg(
+            host_listing_count=("listing_id", "nunique"),
+            entire_home_listing_count=(
+                "room_type", lambda values: values.eq("Entire home/apt").sum()
+            ),
+            private_room_listing_count=(
+                "room_type", lambda values: values.eq("Private room").sum()
+            ),
+            shared_room_listing_count=(
+                "room_type", lambda values: values.eq("Shared room").sum()
+            ),
+            host_name_key=("host_name_key", "first"),
+            estimated_revenue_l365d=(
+                "estimated_revenue_l365d",
+                lambda values: values.sum(min_count=1),
+            ),
+            revenue_reported_listing_count=("estimated_revenue_l365d", "count"),
+
+
+        )
+    )
+
+    # Company-like status is a visible proxy based on name wording or a large portfolio.
+    host_profiles["company_name_match"] = host_profiles["host_name_key"].str.contains(
+        Q2_COMPANY_NAME_PATTERN, regex=True, na=False
+    )
+    host_profiles["large_portfolio"] = host_profiles["host_listing_count"].ge(
+        Q2_COMPANY_LARGE_PORTFOLIO_MIN
+    )
+    host_profiles["company_like_proxy"] = (
+        host_profiles["company_name_match"] | host_profiles["large_portfolio"]
+    )
+    host_profiles["host_archetype"] = np.select(
+        [
+            host_profiles["company_like_proxy"],
+            host_profiles["host_listing_count"].eq(1),
+        ],
+        ["Company-like proxy", "Single-listing host"],
+        default="Other multi-listing host",
+    )
+
+    # Conservative professional-landlord proxy: at least two entire-home listings.
+    host_profiles["professional_landlord_proxy"] = host_profiles[
+        "entire_home_listing_count"
+    ].ge(Q2_PROFESSIONAL_ENTIRE_HOME_MIN)
+    host_profiles["professional_home_listing_count"] = host_profiles[
+        "entire_home_listing_count"
+    ].where(host_profiles["professional_landlord_proxy"], 0)
+    host_profiles["professional_operator_listing_count"] = host_profiles[
+        "host_listing_count"
+    ].where(host_profiles["professional_landlord_proxy"], 0)
+
+    # One row per listing is used for all listing-share and borough denominators.
+    host_columns = [
+        "host_id", "host_listing_count", "host_archetype",
+        "professional_landlord_proxy",
+    ]
+    listing_analysis = listing_data.merge(
+        host_profiles[host_columns], on="host_id", how="left", validate="many_to_one"
+    )
+    listing_analysis["host_archetype"] = listing_analysis[
+        "host_archetype"
+    ].fillna("Unknown host ID")
+    listing_analysis["professional_landlord_proxy"] = listing_analysis[
+        "professional_landlord_proxy"
+    ].fillna(False).astype(bool)
+    listing_analysis["is_entire_home_listing"] = listing_analysis[
+        "room_type"
+    ].eq("Entire home/apt").fillna(False)
+    listing_analysis["is_professional_operator_listing"] = listing_analysis[
+        "professional_landlord_proxy"
+    ]
+    listing_analysis["is_professional_entire_home_listing"] = (
+        listing_analysis["professional_landlord_proxy"]
+        & listing_analysis["is_entire_home_listing"]
+    )
+    return listing_analysis, host_profiles
+
+
+# Summarise host groups while keeping company-like labels separate from the landlord proxy.
+def summarise_q2_host_archetypes(host_profiles, listing_analysis):
+    summary = (
+        host_profiles.groupby("host_archetype", as_index=False)
+        .agg(
+            hosts=("host_id", "nunique"),
+            listings=("host_listing_count", "sum"),
+            median_listings_per_host=("host_listing_count", "median"),
+            professional_landlord_proxy_hosts=("professional_landlord_proxy", "sum"),
+            qualifying_entire_home_listings=("professional_home_listing_count", "sum"),
+            all_listings_of_qualifying_hosts=("professional_operator_listing_count", "sum"),
+        )
+    )
+    unknown_listing_count = listing_analysis["host_id"].isna().sum()
+    if unknown_listing_count:
+        summary = pd.concat(
+            [
+                summary,
+                pd.DataFrame([{
+                    "host_archetype": "Unknown host ID", "hosts": 0,
+                    "listings": unknown_listing_count,
+                    "median_listings_per_host": np.nan,
+                    "professional_landlord_proxy_hosts": 0,
+                    "qualifying_entire_home_listings": 0,
+                    "all_listings_of_qualifying_hosts": 0,
+                }]),
+            ],
+            ignore_index=True,
+        )
+    summary["listing_share_pct"] = percentage_of(
+        summary["listings"], pd.Series(len(listing_analysis), index=summary.index)
+    )
+    return summary.sort_values("listings", ascending=False).reset_index(drop=True)
+
+
+# Summarise occupancy estimates and calendar availability without treating availability as occupancy.
+def summarise_q2_listing_groups(listing_analysis, group_column):
+    grouped = listing_analysis.groupby(group_column, dropna=False, as_index=False)
+    return grouped.agg(
+        listings=("listing_id", "nunique"),
+        hosts=("host_id", "nunique"),
+        median_availability_365=("availability_365", "median"),
+        median_estimated_occupancy_l365d=("estimated_occupancy_l365d", "median"),
+        occupancy_p25_l365d=(
+            "estimated_occupancy_l365d", lambda values: values.quantile(0.25)
+        ),
+        occupancy_p75_l365d=(
+            "estimated_occupancy_l365d", lambda values: values.quantile(0.75)
+        ),
+        median_estimated_revenue_l365d=("estimated_revenue_l365d", "median"),
+    )
+
+
+# Summarise conservative professional-landlord listings by the borough field in this CSV.
+def summarise_q2_boroughs(listing_analysis):
+    borough_summary = (
+        listing_analysis.groupby("borough", dropna=False, as_index=False)
+        .agg(
+            listings=("listing_id", "nunique"),
+            hosts=("host_id", "nunique"),
+            entire_home_listings=("is_entire_home_listing", "sum"),
+            professional_entire_home_listings=(
+                "is_professional_entire_home_listing", "sum"
+            ),
+            all_listings_of_professional_hosts=(
+                "is_professional_operator_listing", "sum"
+            ),
+        )
+    )
+    borough_summary["professional_entire_homes_pct_all_listings"] = percentage_of(
+        borough_summary["professional_entire_home_listings"], borough_summary["listings"]
+    )
+    borough_summary["professional_entire_homes_pct_entire_home_listings"] = percentage_of(
+        borough_summary["professional_entire_home_listings"],
+        borough_summary["entire_home_listings"],
+    )
+    borough_summary["all_professional_host_listings_pct"] = percentage_of(
+        borough_summary["all_listings_of_professional_hosts"], borough_summary["listings"]
+    )
+    return borough_summary.sort_values(
+        "professional_entire_homes_pct_all_listings", ascending=False
+    ).reset_index(drop=True)
+
+
+# Summarise estimated trailing-365-day gross revenue for hosts with more than two listings.
+def summarise_q2_large_host_revenue(host_profiles):
+    qualifying_hosts = host_profiles.loc[host_profiles["host_listing_count"].gt(2)].copy()
+    qualifying_hosts["revenue_listing_coverage_pct"] = percentage_of(
+        qualifying_hosts["revenue_reported_listing_count"],
+        qualifying_hosts["host_listing_count"],
+    )
+    reported_revenue = qualifying_hosts["estimated_revenue_l365d"].dropna()
+    return pd.DataFrame([{
+        "hosts_with_3plus_listings": len(qualifying_hosts),
+        "hosts_with_revenue_estimate": reported_revenue.size,
+        "revenue_estimate_host_coverage_pct": percentage_of(
+            pd.Series([reported_revenue.size]), pd.Series([len(qualifying_hosts)])
+        ).iloc[0],
+        "median_revenue_listing_coverage_pct": qualifying_hosts[
+            "revenue_listing_coverage_pct"
+        ].median(),
+        "estimated_revenue_total_gbp": reported_revenue.sum(min_count=1),
+        "estimated_revenue_min_gbp": reported_revenue.min(),
+        "estimated_revenue_p25_gbp": reported_revenue.quantile(0.25),
+        "estimated_revenue_median_gbp": reported_revenue.median(),
+        "estimated_revenue_p75_gbp": reported_revenue.quantile(0.75),
+        "estimated_revenue_max_gbp": reported_revenue.max(),
+    }])
+
+
+# Keep the income comparison blank until a sourced London benchmark is selected.
+def build_q2_income_comparison(revenue_summary, london_income_benchmark_gbp=None):
+    benchmark = pd.to_numeric(
+        pd.Series([london_income_benchmark_gbp]), errors="coerce"
+    ).iloc[0]
+    median_revenue = revenue_summary.loc[0, "estimated_revenue_median_gbp"]
+    ratio = (
+        median_revenue / benchmark
+        if pd.notna(benchmark) and benchmark > 0 and pd.notna(median_revenue)
+        else np.nan
+    )
+    return pd.DataFrame([{
+        "host_median_estimated_revenue_gbp": median_revenue,
+        "london_income_benchmark_gbp": benchmark,
+        "host_revenue_to_income_ratio": ratio,
+    }])
+```
+
+## Shared chart styling
+
+```{python}
+# Reuse these colours and helpers so every figure follows the same visual style.
+CHART_COLOURS = {
+    "blue": "#4c78a8",
+    "blue_light": "#72a0c1",
+    "orange": "#e6864a",
+    "teal": "#377b91",
+    "dark_orange": "#a63603",
+    "rust": "#b84a3a",
+    "gold": "#e5a84b",
+    "yellow": "#e9a23b",
+    "red": "#d1495b",
+    "box": "#8db7c7",
+    "missing": "#dddddd",
+}
+
+HOST_TYPE_COLOURS = [CHART_COLOURS["blue"], CHART_COLOURS["blue_light"], CHART_COLOURS["orange"]]
+GROWTH_COLOURS = [CHART_COLOURS["dark_orange"], CHART_COLOURS["teal"]]
+AREA_COLOURS = [CHART_COLOURS["rust"], CHART_COLOURS["gold"]]
+IMPACT_COLOURS = [CHART_COLOURS["red"], CHART_COLOURS["yellow"]]
+LISTINGS_MAP_COLOUR = "YlOrRd"
+PROFESSIONAL_MAP_COLOUR = "OrRd"
+BAR_STYLE = {"edgecolor": "white", "linewidth": 0.7}
+
+def draw_bar_chart(ax, categories, values, colours, label_format=None, horizontal=False):
+    """Draw a consistently styled bar chart and optionally label each bar."""
+    if horizontal:
+        bars = ax.barh(categories, values, color=colours, **BAR_STYLE)
+    else:
+        bars = ax.bar(categories, values, color=colours, **BAR_STYLE)
+    if label_format:
+        ax.bar_label(bars, fmt=label_format, padding=3)
+    return bars
+
+def style_chart_axis(ax, title="", xlabel="", ylabel="", grid_axis="y"):
+    """Apply shared titles, light gridlines and uncluttered axes."""
+    ax.set(title=title, xlabel=xlabel, ylabel=ylabel)
+    ax.grid(axis=grid_axis, color="#e6e6e6", linewidth=0.7)
+    ax.set_axisbelow(True)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.tick_params(axis="both", labelsize=9)
+    return ax
+```
+
+## Data loading and cleaning
+
+```{python}
 # Read the directory index once to find the snapshot filenames
 listing_index = urlopen(BASE_URL).read().decode("utf-8")
 
@@ -356,6 +707,8 @@ housing_stock = housing_stock.loc[
 ].drop_duplicates(["year", "area_key"])
 ```
 
+## Figure outputs
+
 {{< pagebreak >}}
 
 ## 1. Inside London's property landscape: Is Airbnb 'out of control'?
@@ -406,7 +759,7 @@ listing_bins = list(range(0, min(upper_edge, 2_000) + 1, 500))
 listing_bins += list(range(3_000, upper_edge + 1, 1_000))
 
 # Build a discrete colormap and boundary normaliser matching the listing bins
-listing_cmap = plt.get_cmap("YlOrRd", len(listing_bins) - 1)
+listing_cmap = plt.get_cmap(LISTINGS_MAP_COLOUR, len(listing_bins) - 1)
 listing_norm = BoundaryNorm(listing_bins, listing_cmap.N)
 
 fig, axes = plt.subplots(2, 3, figsize=(13, 8), layout="constrained")
@@ -493,10 +846,10 @@ for ax, london_area in zip(axes, ["Inner London", "Outer London"]):
     sns.barplot(
         data=area_data, x="growth_pct", y="borough", hue="measure",
         order=borough_order, hue_order=["Airbnb listings", "Housing stock"],
-        palette=["#a63603", "#377b91"], ax=ax,
+        palette=GROWTH_COLOURS, ax=ax,
     )
     ax.axvline(0, color="0.4", linewidth=0.8)
-    ax.set(title=london_area, xlabel="Growth (%)", ylabel="")
+    style_chart_axis(ax, title=london_area, xlabel="Growth (%)", ylabel="", grid_axis="x")
     ax.get_legend().remove()
 
 handles, labels = axes[0].get_legend_handles_labels()
@@ -580,23 +933,391 @@ plt.show()
 ```
 
 ```{python}
-fig, ax = plt.subplots(figsize=(7, 5))
+fig, ax = plt.subplots(figsize=(7, 5), layout="constrained")
 
-bars = ax.bar(
+draw_bar_chart(
+    ax,
     listing_stock_summary["london_area"],
     listing_stock_summary["listings_pct_housing_stock"],
-    color=["#b84a3a", "#e5a84b"],
+    colours=AREA_COLOURS,
+    label_format="%.2f%%",
 )
-ax.bar_label(bars, fmt="%.2f%%", padding=3)
-
-ax.set(
+style_chart_axis(
+    ax,
     title="2026 listings / 2025 dwelling stock",
-    xlabel="",
     ylabel="Listings as % of dwellings",
 )
+plt.show()
+```
 
+
+
+## Question 2: host and listing analysis
+
+
+
+
+
+
+```{python}
+# Use the snapshot with the newest date for listings, reviews and calendar data.
+q2_snapshot = snapshot_files.loc[snapshot_files["data_date"].idxmax()]
+q2_listings = read_q2_listings_file(q2_snapshot["filename"], q2_snapshot["data_date"])
+q2_listing_analysis, q2_host_profiles = build_q2_host_profiles(q2_listings)
+
+# IDs stay as text so listing IDs match the reviews and calendar files.
+q2_listing_ids = set(q2_listing_analysis["listing_id"].dropna())
+q2_reviews_url = f"{BASE_URL}{q2_snapshot['filename'].replace('listings', 'reviews')}"
+q2_calendar_url = f"{BASE_URL}{q2_snapshot['filename'].replace('listings', 'calendar')}"
+q2_snapshot_date = q2_snapshot["data_date"]
+
+# Read 500,000 rows at a time to keep the large CSV files within memory.
+review_parts = []
+for chunk in pd.read_csv(
+    q2_reviews_url, usecols=["listing_id", "date"], dtype={"listing_id": "string"},
+    chunksize=500_000,
+):
+    chunk["date"] = pd.to_datetime(chunk["date"], errors="coerce")
+    recent = chunk.loc[
+        chunk["listing_id"].isin(q2_listing_ids)
+        & chunk["date"].between(q2_snapshot_date - pd.Timedelta(days=364), q2_snapshot_date)
+    ]
+    review_parts.append(recent.groupby("listing_id").size())
+q2_review_counts = (
+    pd.concat(review_parts).groupby(level=0).sum()
+    if review_parts else pd.Series(dtype="int64")
+)
+
+
+
+
+calendar_parts = []
+for chunk in pd.read_csv(
+    q2_calendar_url, usecols=["listing_id", "date", "available"],
+    dtype={"listing_id": "string"}, chunksize=500_000,
+):
+    chunk["date"] = pd.to_datetime(chunk["date"], errors="coerce")
+    chunk["available"] = chunk["available"].astype(str).str.lower().map(
+        {"t": True, "true": True, "f": False, "false": False}
+    )
+    future = chunk.loc[
+        chunk["listing_id"].isin(q2_listing_ids)
+        & chunk["date"].between(q2_snapshot_date, q2_snapshot_date + pd.Timedelta(days=364))
+    ].dropna(subset=["available"])
+    calendar_parts.append(
+        future.groupby("listing_id").agg(
+            available_days=("available", "sum"), calendar_days=("available", "count")
+        )
+    )
+q2_calendar = (
+    pd.concat(calendar_parts).groupby(level=0).sum()
+    if calendar_parts else pd.DataFrame(columns=["available_days", "calendar_days"])
+)
+
+# Attach both measures to the listing records used in the figures.
+q2_listing_analysis["reviews_l365d"] = (
+    q2_listing_analysis["listing_id"].map(q2_review_counts).fillna(0)
+)
+q2_listing_analysis["calendar_available_pct"] = (
+    100 * q2_listing_analysis["listing_id"].map(
+        q2_calendar["available_days"] / q2_calendar["calendar_days"]
+    )
+)
+
+# Keep the three host groups mutually exclusive; company-like hosts are also part of the 2+ total.
+q2_archetype_order = [
+    "Single-listing host", "Other multi-listing host", "Company-like proxy"
+]
+q2_known_listings = q2_listing_analysis.loc[
+    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+]
+q2_host_counts = q2_host_profiles["host_archetype"].value_counts().reindex(
+    q2_archetype_order, fill_value=0
+)
+q2_listing_counts = q2_known_listings["host_archetype"].value_counts().reindex(
+    q2_archetype_order, fill_value=0
+)
+q2_listing_shares = 100 * q2_listing_counts / len(q2_listing_analysis)
+
+q2_total_listings = len(q2_listing_analysis)
+```
+
+### Host groups and occupancy patterns
+
+Bars compare host counts and the share of listings held by each host group.
+
+```{python}
+# Host groups and consistent colours across figures
+q2_archetype_order = [
+    "Single-listing host",
+    "2-15 listings",
+    "Company-like proxy"
+]
+
+Q2_HOST_COLOURS = {
+    "Single-listing host": "#9ECAE1",  # light blue
+    "2-15 listings": "#F28E2B",        # orange
+    "Company-like proxy": "#59A14F"    # green
+}
+
+# Find the listing ID column used in this table
+if "id" in q2_listing_analysis.columns:
+    q2_listing_id = "id"
+elif "listing_id" in q2_listing_analysis.columns:
+    q2_listing_id = "listing_id"
+else:
+    raise KeyError("q2_listing_analysis must contain 'id' or 'listing_id'")
+
+# Keep one row per listing
+q2_listing_data = q2_listing_analysis.drop_duplicates(
+    subset=[q2_listing_id]
+).copy()
+
+# Use all listings in this table as the share denominator
+q2_total_listings = q2_listing_data[q2_listing_id].nunique()
+
+q2_plot_data = q2_listing_data.loc[
+    q2_listing_data["host_archetype"].isin(q2_archetype_order)
+].copy()
+
+# Count unique hosts and unique listings in each archetype
+q2_host_summary = (
+    q2_plot_data
+    .groupby("host_archetype", observed=True)
+    .agg(
+        host_count=("host_id", "nunique"),
+        listing_count=(q2_listing_id, "nunique")
+    )
+    .reset_index()
+)
+
+# Keep the categories in the agreed order, including any groups with zero records
+q2_host_summary = pd.merge(
+    pd.DataFrame({"host_archetype": q2_archetype_order}),
+    q2_host_summary,
+    on="host_archetype",
+    how="left"
+)
+
+q2_host_summary[["host_count", "listing_count"]] = (
+    q2_host_summary[["host_count", "listing_count"]]
+    .fillna(0)
+    .astype(int)
+)
+
+q2_host_summary["listing_share_percent"] = (
+    100 * q2_host_summary["listing_count"] / q2_total_listings
+)
+
+q2_colours = [
+    Q2_HOST_COLOURS[group]
+    for group in q2_archetype_order
+]
+
+q2_display_labels = [
+    "Single-listing\nhost",
+    "2–15 listings",
+    "Company-like\nproxy (16+)"
+]
+
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+# Panel 1: number of unique hosts
+q2_host_summary.set_index("host_archetype")["host_count"].plot(
+    kind="bar",
+    color=q2_colours,
+    edgecolor="#444444",
+    ax=axes[0]
+)
+
+style_chart_axis(
+    axes[0],
+    title="Number of hosts by host type",
+    xlabel="Host type",
+    ylabel="Unique host IDs"
+)
+axes[0].set_xticklabels(q2_display_labels, rotation=0)
+axes[0].grid(axis="y", alpha=0.25)
+axes[0].set_axisbelow(True)
+
+for bar in axes[0].patches:
+    height = bar.get_height()
+    axes[0].text(
+        bar.get_x() + bar.get_width() / 2,
+        height,
+        f"{height:,.0f}",
+        ha="center",
+        va="bottom"
+    )
+
+# Panel 2: share of all listings
+q2_host_summary.set_index("host_archetype")["listing_share_percent"].plot(
+    kind="bar",
+    color=q2_colours,
+    edgecolor="#444444",
+    ax=axes[1]
+)
+
+style_chart_axis(
+    axes[1],
+    title="Share of all listings by host type",
+    xlabel="Host type",
+    ylabel="Listings (% of all listings)"
+)
+axes[1].set_xticklabels(q2_display_labels, rotation=0)
+axes[1].grid(axis="y", alpha=0.25)
+axes[1].set_axisbelow(True)
+
+for bar in axes[1].patches:
+    height = bar.get_height()
+    axes[1].text(
+        bar.get_x() + bar.get_width() / 2,
+        height,
+        f"{height:.1f}%",
+        ha="center",
+        va="bottom"
+    )
+
+fig.suptitle("Host archetypes and listing share")
 plt.tight_layout()
+plt.show()
+```
 
+Estimated occupied nights, reviews and available calendar dates are shown separately; the latter two are not bookings.
+
+```{python}
+fig, axes = plt.subplots(1, 3, figsize=(18, 6), layout="constrained")
+plot_data = q2_listing_analysis.loc[
+    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+].copy()
+
+panels = [
+    ("estimated_occupancy_l365d", "Estimated occupied nights (past year)"),
+    ("reviews_l365d", "Reviews in the last 365 days (count)"),
+    ("calendar_available_pct", "Available calendar dates in next year (%)"),
+]
+for ax, (column, ylabel) in zip(axes, panels):
+    sns.boxplot(
+        data=plot_data, x="host_archetype", y=column,
+        order=q2_archetype_order, showfliers=False,
+        color=CHART_COLOURS["box"], ax=ax,
+    )
+    style_chart_axis(ax, xlabel="Host archetype", ylabel=ylabel)
+    ax.set_xticks(range(len(labels)), labels=labels, rotation=0, ha="center", fontsize=8)
+    if column == "reviews_l365d":
+        ax.set_yscale("symlog", linthresh=1)
+fig.suptitle("Occupancy, review activity and availability by host type", fontsize=16)
+plt.show()
+```
+
+### Estimated annual revenue for hosts with more than two listings
+
+Gross listing revenue is not personal income; the red line is the [ONS provisional 2026 London median full-time pay benchmark](https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/placeofresidencebylocalauthorityashetable8).
+
+```{python}
+LONDON_MEDIAN_GROSS_PAY_GBP = 49_789  # ONS ASHE Table 8.7a, April 2026 provisional
+q2_large_hosts = q2_host_profiles.loc[
+    q2_host_profiles["host_listing_count"].gt(2)
+].copy()
+q2_large_revenue = pd.to_numeric(
+    q2_large_hosts["estimated_revenue_l365d"], errors="coerce"
+).dropna()
+q2_large_revenue = q2_large_revenue.loc[q2_large_revenue.gt(0)]
+
+
+fig, ax = plt.subplots(figsize=(12, 6), layout="constrained")
+
+if not q2_large_revenue.empty:
+    low, high = q2_large_revenue.min(), q2_large_revenue.max()
+    bins = np.geomspace(low, high, 30) if high > low else np.array([low / 1.5, high * 1.5])
+    ax.hist(q2_large_revenue, bins=bins, color=CHART_COLOURS["blue"], **BAR_STYLE)
+    ax.set_xscale("log")
+    ax.axvline(
+        LONDON_MEDIAN_GROSS_PAY_GBP, color=CHART_COLOURS["red"], linestyle="--", linewidth=2,
+        label="London median full-time gross pay (ONS, 2026 provisional)",
+    )
+    ax.text(
+        0.98, 0.96,
+        f"n={len(q2_large_revenue):,}; range £{low:,.0f}–£{high:,.0f}; median £{q2_large_revenue.median():,.0f}",
+        transform=ax.transAxes, ha="right", va="top", fontsize=9,
+        bbox={"facecolor": "white", "alpha": 0.9, "edgecolor": "none"},
+    )
+    ax.legend(frameon=False)
+else:
+    ax.text(0.5, 0.5, "No positive revenue estimates for this group", ha="center", va="center")
+style_chart_axis(
+    ax,
+    title="Estimated gross revenue per host, portfolios of 3+ listings",
+    xlabel="Estimated trailing-365-day gross revenue (£, log scale)",
+    ylabel="Number of hosts",
+)
+plt.show()
+```
+
+
+
+### Professional-landlord proxy by borough
+
+Each borough is shaded by its qualifying entire-home listings as a share of all listings (host has at least two entire homes).
+
+```{python}
+q2_listing_analysis["area_key"] = normalise_area(q2_listing_analysis["borough"])
+q2_borough_counts = (
+    q2_listing_analysis.dropna(subset=["area_key"])
+    .groupby("area_key", as_index=False)
+    .agg(
+        total_listings=("listing_id", "nunique"),
+        qualifying_entire_home_listings=("is_professional_entire_home_listing", "sum"),
+    )
+)
+q2_borough_map = borough_boundaries.merge(q2_borough_counts, on="area_key", how="left")
+q2_borough_map[["total_listings", "qualifying_entire_home_listings"]] = (
+    q2_borough_map[["total_listings", "qualifying_entire_home_listings"]].fillna(0)
+)
+q2_borough_map["professional_share_pct"] = np.where(
+    q2_borough_map["total_listings"].gt(0),
+    100 * q2_borough_map["qualifying_entire_home_listings"] / q2_borough_map["total_listings"],
+    np.nan,
+)
+
+fig, ax = plt.subplots(figsize=(12, 9), layout="constrained")
+plot_borough_choropleth(
+    ax, q2_borough_map, "professional_share_pct", inner_outer_boundaries,
+    cmap="OrRd", legend=True,
+    legend_kwds={"label": "Qualifying listings (% of all)"},
+    missing_kwds={"color": "#dddddd", "label": "No listings / no data"},
+)
+ax.set_title("Professional-landlord proxy by London borough", fontsize=16, pad=14)
+plt.show()
+```
+
+### Listings potentially affected by the proxy
+
+Bars compare qualifying entire-home listings with all listings held by those hosts, each as a share of all unique listings.
+
+```{python}
+q2_qualifying_entire_homes = int(
+    q2_listing_analysis["is_professional_entire_home_listing"].sum()
+)
+q2_all_qualifying_host_listings = int(
+    q2_listing_analysis["is_professional_operator_listing"].sum()
+)
+impact_counts = [q2_qualifying_entire_homes, q2_all_qualifying_host_listings]
+impact_shares = [100 * count / q2_total_listings for count in impact_counts]
+impact_labels = ["Qualifying entire-home listings", "All listings of qualifying hosts"]
+
+fig, ax = plt.subplots(figsize=(11, 6), layout="constrained")
+bars = ax.barh(impact_labels, impact_shares, color=["#d1495b", "#e9a23b"])
+for bar, count, share in zip(bars, impact_counts, impact_shares):
+    ax.text(
+        bar.get_width() + 0.5, bar.get_y() + bar.get_height() / 2,
+        f"{count:,} listings ({share:.1f}%)", ha="left", va="center",
+    )
+ax.set(
+    title="Listings potentially affected by the landlord proxy",
+    xlabel="Share of all unique listings (%)", ylabel="",
+)
+ax.set_xlim(0, max(impact_shares, default=0) * 1.4 + 1)
 plt.show()
 ```
 
