@@ -1,5 +1,5 @@
 ---
-title: "Is Airbnb out of control in London?"
+title: Data Orbiter's Group Project
 author: "Data Orbiters"
 date: last-modified
 execute:
@@ -45,6 +45,44 @@ jupyter:
     language: python
     name: python3
 ---
+
+## Declaration of Authorship {.unnumbered .unlisted}
+
+We, Data Orbiters, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where a Large Language Model such as ChatGPT has been used we confirm that we have made its contribution to the final submission clear.
+
+Date:
+
+Project Group Members: 
+
+| Name                 | Student Number | Email              
+| -------------------- | -------------- | ------------------- |
+| Caifu Zhang          | 25225436       | caifu.zhang.26@ucl.ac.uk  |
+| Jinyi Chen           | 26112035       | jinyi.chen.26@ucl.ac.uk   |
+| Paola Cordova Gamboa | 26179141       | ana.gamboa.26@ucl.ac.uk   |
+| Victoria Sng Wei Yan | 26056760       | victoria.sng.26@ucl.ac.uk |
+
+
+## Priorities for Feedback
+
+We would appreciate advice on - 
+ 
+**a. Reproducibility.** Whether the structure of the codes are clean, modular and efficient for others to follow through and build upon.
+
+{{< pagebreak >}}
+
+# The Impact of Airbnb’s Growth And Its Opportunities For London; A Timely Act of Calibration 
+
+## Executive Summary
+
+The impact of Airbnb’s growth is not unique to London. Airbnb’s growth has prompted cities to introducing varying forms of regulation, as community groups and housing advocates look to mitigate it impact on housing availability and affordability (Ferreri and Sandal 2018; Wachsmuth et al 2018; The Guardian, 27 Sep 2023). Amidst the election and against the backdrop of long-standing housing issues in London, the story leak of the advisor to the Mayor would have garnered much public attention, much to the detriment of the public trust in the Mayor’s office. The Opposition’s claim and proposal is focused on the impact of Airbnb on the housing market and almost seem like the obvious solution.  
+
+This report unpacks the underlying messages of the Opposition’s claim and proposal and puts forth recommendations to manage the impact of Airbnb’s growth. Crucially, the Mayor’s office should dissociate the circumstances of the story leak from the crux of the debate and focus on (i) providing public clarity on the facts surrounding Airbnb’s impact on London, and (ii) closely evaluating if the Opposition’s proposal truly address the underlying issues. 
+
+The key findings and recommendations are as follows –  
+
+* The growth of Airbnb and its impact is geographically concentrated in the inner London boroughs and form the targeted areas of concern. 
+
+* A relatively large proportion of Londoners appear to contravene the regulatory framework for short-lets (90-day cap)   
 
 ```{python}
 # Import the libraries
@@ -318,9 +356,33 @@ housing_stock = housing_stock.loc[
 ].drop_duplicates(["year", "area_key"])
 ```
 
-## Airbnb listings by borough over time
+{{< pagebreak >}}
 
-Each map uses the latest available snapshot for that year. The maps share 500-listing bands below 2,000 and 1,000-listing bands at higher counts. Dark outlines mark the London Plan’s Inner and Outer London areas.
+## 1. Inside London's property landscape: Is Airbnb 'out of control'?
+
+The Opposition’s claim and proposal are simply an opportunistic move amidst the elections. It is easy to see through their political play, noting that several active calls for regulatory reform and frameworks have been in place or are underway in London –  
+
+* With the Deregulation Act 2015, Londoners can only short-let their home for up to 90 nights per calendar year, unless planning permission is obtained (Mayor of London, 2023a; Deregulation Act 2015, s.44).
+
+* Calls for short-term lets licensing scheme (Mayor of London, 2023b). 
+
+* Underpinned by the Levelling-up and Regeneration Act 2023, a mandatory national short-term registration scheme in England is expected to launch in 2027 (Department for Culture, Media and Sport, 2024). 
+
+This report investigates two main perspectives that could check against the Opposition’s assertion that Airbnb is ‘out of control’ in London –  
+
+* **Housing and social impact.** Many studies have shown that the rise in Airbnb has reduced available housing stock and consequently caused higher housing prices and rents (Barron et al., 2017; Todd et al., 2021). Spatially, geographical concentrations of Airbnb listings have also shown to create undesired impacts such as gentrification (Wachsmuth and Weisler, 2018) and racial discrimination (Cheng and Foley, 2018). 
+
+* **Regulatory governance.** There have been reports of short-term lets breaching reulations (Vickers, 2025).  Long-term housing supply and affordability issues may persist, and the economic benefits of such sharing economy will remain concentrated in the hands of few, while the consequences are borne by majority.
+
+### 1.1 State of affairs in London's Airbnb market and housing supply
+
+In the most recent 5 years between 2022 – 2026 ([Figure 1]{.underline}), the number of Airbnb listings in London rose from 69,351 to 96,651 in 2025 at its peak (up to a 39% increase), before declining 5% to 91,954. A significant increase occurred between 2022 – 2023, and new listings were largely concentrated in the inner London boroughs. More specifically,   
+
+* Westminster registered the largest increase of **'{python}f"{}"'** listings, contributing to **'{python}f"{}"'** of the total increase in listings.
+
+* Tower Hamlets, Kensington and Chelsea, Camden and Hackney also saw significant increases in Airbnb listings. 
+
+**This uneven spatial pattern of growth in Airbnb listings already indicates a point, that Airbnb is not necessarily “overtaking” London in the way that the Opposition has sweepingly claimed.**
 
 ```{python}
 annual_snapshot_dates = (
@@ -362,7 +424,7 @@ for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
         ax, map_data, "listings", inner_outer_boundaries,
         cmap=listing_cmap, norm=listing_norm,
     )
-    ax.set_title(f"{snapshot.data_date:%Y · %d %b}")
+    ax.set_title(f"{snapshot.data_date:%Y}")
 
 for ax in axes[len(annual_snapshot_dates):]:
     ax.set_axis_off()
@@ -377,22 +439,20 @@ colourbar = fig.colorbar(
     ticks=colour_ticks, format="{x:,.0f}", spacing="proportional",
     shrink=0.72, aspect=45, pad=0.045, drawedges=True,
 )
-colourbar.set_label("Airbnb listings per borough", fontsize=10, labelpad=7)
+colourbar.set_label("Number of Airbnb listings", fontsize=10, labelpad=7)
 colourbar.ax.tick_params(labelsize=9, length=3, width=0.6, color="0.4")
 colourbar.outline.set_visible(False)
 colourbar.dividers.set_color("white")
 colourbar.dividers.set_linewidth(0.5)
-fig.suptitle("Airbnb listings by London borough, 2022–2026")
+fig.suptitle("Figure 1: Airbnb listings across London boroughs (2022–2026)")
 plt.show()
 ```
 
-## Listings and housing stock
+Turning over to London’s housing market, the growth in housing stock in the past 5 years has been relatively muted, registering a **'{python}f"{}"'** increase, from xx million to xx million. Comparing the growth in Airbnb listings and housing stock across the London boroughs ([Figure 2]{.underline}),  
 
-The maps use the Airbnb neighbourhood GeoJSON, dissolved to boroughs. The Inner/Outer grouping follows the London Plan's [borough classification](https://www.london.gov.uk/publications/annex-2-inner-and-outer-london-boroughs).
+* Inner London boroughs exhibit higher growth in Airbnb listings compared to housing stock. 
 
-Table 100 provides dwelling totals for each local authority. The ODS workbook is read by year so the 2022-2025 housing-stock change can be compared with listings; the 2026 snapshot is compared with the latest available 2025 stock estimate.
-
-The growth chart compares the percentage change in Airbnb listings and housing stock for each borough from 2022 to 2025. A zero baseline makes percentage growth undefined for that measure, so its bar is omitted.
+* xx areas saw the growth of Airbnb listings outstrip that of their housing supply, by up to **'{python}f"{}"'** times.
 
 ```{python}
 # Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025
@@ -441,13 +501,11 @@ for ax, london_area in zip(axes, ["Inner London", "Outer London"]):
 
 handles, labels = axes[0].get_legend_handles_labels()
 fig.legend(handles, labels, loc="outside lower center", ncols=2, frameon=False)
-fig.suptitle("Airbnb listings and housing stock growth by borough, 2022–2025")
+fig.suptitle("Figure 2:Airbnb listings and housing stock growth by borough, 2022–2025")
 plt.show()
 ```
 
-## Airbnb listings as a share of housing stock
-
-The map uses Jenks natural breaks to group boroughs with similar ratios into up to five classes. The legend shows the percentage ranges used to colour the boroughs.
+Further examination of the Airbnb listings as a proportion of housing supply ([Figure 3]{.underline}) revealed that across all London boroughs, an average of **'{python}f"{}"'** of housing supply were listed on Airbnb. At a localised level, inner London boroughs of xx exhibited higher than average proportion of Airbnb listings compared to their respective housing supply, with up to 8% of housing supply listed on Airbnb.  
 
 ```{python}
 # Use the latest 2026 listing snapshot
@@ -508,7 +566,7 @@ if ratio_breaks:
 
     plot_borough_choropleth(
         ax, listing_stock_ratio, "ratio_class", inner_outer_boundaries,
-        legend=True, legend_kwds={"title": "Listings as % of dwellings", "loc": "lower left"},
+        legend=True, legend_kwds={"title": "Listings as % of housing stock", "loc": "lower left"},
         missing_kwds={"color": "#dddddd", "label": "No data"},
     )
     class_labels = [f"≤ {ratio_breaks[0]:.2f}%"]
@@ -517,7 +575,7 @@ if ratio_breaks:
     ]
     for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
         legend_text.set_text(label)
-ax.set_title("2026 Airbnb listings as a share of 2025 dwelling stock by borough")
+ax.set_title("Figure 3: Airbnb listings as a share of housing stock")
 plt.show()
 ```
 
@@ -541,3 +599,30 @@ plt.tight_layout()
 
 plt.show()
 ```
+
+**Analysis of the relative growth of Airbnb listings as compared to housing supply across the London boroughs reinforces the point that the impact of Airbnb is localised. The Opposition’s claim is a projected and generalised one, when it is the localised impacts that truly matter.**
+
+### 1.2 Potential scale of regulatory contravention
+
+Around [X] entire-home listings indicate 90 or more nights let per year, but they cannot be counted as breaches until planning permission has been checked. They are concentrated in [named inner London boroughs]; in [X] areas, listings above the 90-night threshold account for approximately [X%–X%] of entire-home listings. 
+
+The scale of this issue may be larger than what can be currently estimated, as landlords are found to be creating multiple listings for their properties to get around the rules for short-lets (Benjamin and Lynn, 2025). 
+
+That said, concerns stemming from the regulatory perspective are focused on a specific sub-segment of the Airbnb market, entire homes. Further, the impact of regulatory contravention on the wider housing market must be further investigated and proven. Hence, for the Opposition to claim that Airbnb is ‘out of control’ from this perspective is once again a convenient but blunt one.   
+
+**On balance, the Mayor’s office should take a strategic approach towards the Opposition’s claim, by critically looking the specific areas of concern to formulate targeted interventions that support the sustainability of short-term lets in London.**  
+
+{{< pagebreak >}}
+
+## 2. A critical review: Where might greater 'control' indeed be required?
+
+The Opposition has set the tone that claiming back ‘control’ necessitates all 'professional landlords' being mandated to register their properties and pay increased council tax. This policy proposal has practical questions that are unanswered, and our analysis will break it down by examining –  
+
+* Who these ‘professional landlords’ are and how large this group is 
+
+* What the corresponding scale of impact might look like
+
+### 2.1 Defining 'professional landlords'
+
+
+### 2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal
