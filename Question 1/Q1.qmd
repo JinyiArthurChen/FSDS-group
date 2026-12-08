@@ -989,38 +989,139 @@ q2_total_listings = len(q2_listing_analysis)
 Bars compare host counts and the share of listings held by each host group.
 
 ```{python}
-q2_plot_data = q2_listing_analysis.loc[
-    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+# Host groups and consistent colours across figures
+q2_archetype_order = [
+    "Single-listing host",
+    "2-10 listings",
+    "Company-like proxy"
+]
+
+Q2_HOST_COLOURS = {
+    "Single-listing host": "#9ECAE1",  # light blue
+    "2-10 listings": "#F28E2B",        # orange
+    "Company-like proxy": "#59A14F"    # green
+}
+
+# Find the listing ID column used in this table
+if "id" in q2_listing_analysis.columns:
+    q2_listing_id = "id"
+elif "listing_id" in q2_listing_analysis.columns:
+    q2_listing_id = "listing_id"
+else:
+    raise KeyError("q2_listing_analysis must contain 'id' or 'listing_id'")
+
+# Keep one row per listing
+q2_listing_data = q2_listing_analysis.drop_duplicates(
+    subset=[q2_listing_id]
+).copy()
+
+# Use all listings in this table as the share denominator
+q2_total_listings = q2_listing_data[q2_listing_id].nunique()
+
+q2_plot_data = q2_listing_data.loc[
+    q2_listing_data["host_archetype"].isin(q2_archetype_order)
 ].copy()
-q2_plot_data["estimated_occupancy_l365d"] = pd.to_numeric(
-    q2_plot_data["estimated_occupancy_l365d"], errors="coerce"
-)
-q2_plot_data = q2_plot_data.dropna(
-    subset=["host_archetype", "estimated_occupancy_l365d"]
+
+# Count unique hosts and unique listings in each archetype
+q2_host_summary = (
+    q2_plot_data
+    .groupby("host_archetype", observed=True)
+    .agg(
+        host_count=("host_id", "nunique"),
+        listing_count=(q2_listing_id, "nunique")
+    )
+    .reset_index()
 )
 
-fig, ax = plt.subplots(figsize=(10, 6), layout="constrained")
-sns.boxplot(
-    data=q2_plot_data,
-    x="host_archetype",
-    y="estimated_occupancy_l365d",
-    order=q2_archetype_order,
-    showfliers=False,
-    color=CHART_COLOURS["box"],
-    ax=ax,
+# Keep the categories in the agreed order, including any groups with zero records
+q2_host_summary = pd.merge(
+    pd.DataFrame({"host_archetype": q2_archetype_order}),
+    q2_host_summary,
+    on="host_archetype",
+    how="left"
 )
+
+q2_host_summary[["host_count", "listing_count"]] = (
+    q2_host_summary[["host_count", "listing_count"]]
+    .fillna(0)
+    .astype(int)
+)
+
+q2_host_summary["listing_share_percent"] = (
+    100 * q2_host_summary["listing_count"] / q2_total_listings
+)
+
+q2_colours = [
+    Q2_HOST_COLOURS[group]
+    for group in q2_archetype_order
+]
+
+q2_display_labels = [
+    "Single-listing\nhost",
+    "2–10 listings",
+    "Company-like\nproxy (11+)"
+]
+
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+# Panel 1: number of unique hosts
+q2_host_summary.set_index("host_archetype")["host_count"].plot(
+    kind="bar",
+    color=q2_colours,
+    edgecolor="#444444",
+    ax=axes[0]
+)
+
 style_chart_axis(
-    ax,
-    title="Estimated occupancy by host archetype",
-    xlabel="Host archetype",
-    ylabel="Estimated occupied nights in the past 365 days",
+    axes[0],
+    title="Number of hosts by host type",
+    xlabel="Host type",
+    ylabel="Unique host IDs"
 )
-ax.set_xticks(
-    range(len(q2_archetype_order)),
-    labels=["Single-listing\nhost", "Other multi-listing\nhost", "Company-like\nproxy"],
+axes[0].set_xticklabels(q2_display_labels, rotation=0)
+axes[0].grid(axis="y", alpha=0.25)
+axes[0].set_axisbelow(True)
+
+for bar in axes[0].patches:
+    height = bar.get_height()
+    axes[0].text(
+        bar.get_x() + bar.get_width() / 2,
+        height,
+        f"{height:,.0f}",
+        ha="center",
+        va="bottom"
+    )
+
+# Panel 2: share of all listings
+q2_host_summary.set_index("host_archetype")["listing_share_percent"].plot(
+    kind="bar",
+    color=q2_colours,
+    edgecolor="#444444",
+    ax=axes[1]
 )
-ax.set_ylim(0, 365)
-ax.grid(axis="y", alpha=0.25)
+
+style_chart_axis(
+    axes[1],
+    title="Share of all listings by host type",
+    xlabel="Host type",
+    ylabel="Listings (% of all listings)"
+)
+axes[1].set_xticklabels(q2_display_labels, rotation=0)
+axes[1].grid(axis="y", alpha=0.25)
+axes[1].set_axisbelow(True)
+
+for bar in axes[1].patches:
+    height = bar.get_height()
+    axes[1].text(
+        bar.get_x() + bar.get_width() / 2,
+        height,
+        f"{height:.1f}%",
+        ha="center",
+        va="bottom"
+    )
+
+fig.suptitle("Host archetypes and listing share")
+plt.tight_layout()
 plt.show()
 ```
 
