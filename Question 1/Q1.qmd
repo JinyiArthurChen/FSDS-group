@@ -992,13 +992,13 @@ Bars compare host counts and the share of listings held by each host group.
 # Host groups and consistent colours across figures
 q2_archetype_order = [
     "Single-listing host",
-    "2-10 listings",
+    "2-15 listings",
     "Company-like proxy"
 ]
 
 Q2_HOST_COLOURS = {
     "Single-listing host": "#9ECAE1",  # light blue
-    "2-10 listings": "#F28E2B",        # orange
+    "2-15 listings": "#F28E2B",        # orange
     "Company-like proxy": "#59A14F"    # green
 }
 
@@ -1058,8 +1058,8 @@ q2_colours = [
 
 q2_display_labels = [
     "Single-listing\nhost",
-    "2–10 listings",
-    "Company-like\nproxy (11+)"
+    "2–15 listings",
+    "Company-like\nproxy (16+)"
 ]
 
 fig, axes = plt.subplots(1, 2, figsize=(12, 5))
