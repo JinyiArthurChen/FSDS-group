@@ -578,7 +578,6 @@ PROFESSIONAL_MAP_COLOUR = "OrRd"
 BAR_STYLE = {"edgecolor": "white", "linewidth": 0.7}
 
 def draw_bar_chart(ax, categories, values, colours, label_format=None, horizontal=False):
-    """Draw a consistently styled bar chart and optionally label each bar."""
     if horizontal:
         bars = ax.barh(categories, values, color=colours, **BAR_STYLE)
     else:
@@ -588,7 +587,6 @@ def draw_bar_chart(ax, categories, values, colours, label_format=None, horizonta
     return bars
 
 def style_chart_axis(ax, title="", xlabel="", ylabel="", grid_axis="y"):
-    """Apply shared titles, light gridlines and uncluttered axes."""
     ax.set(title=title, xlabel=xlabel, ylabel=ylabel)
     ax.grid(axis=grid_axis, color="#e6e6e6", linewidth=0.7)
     ax.set_axisbelow(True)
