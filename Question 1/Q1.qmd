@@ -480,11 +480,11 @@ Over the past five years, Airbnb listings rose from 69,351 to a peak of 96,651 i
 annual_snapshot_dates = (
     snapshot_files[["year", "data_date"]].drop_duplicates().sort_values("year"))
 
-# Count unique listings per borough and snapshot year
+# Each retained row is one unique listing in its borough for that snapshot.
 yearly_borough = (
     listings_all.assign(year=listings_all["data_date"].dt.year)
     .groupby(["year", "area_key"], as_index=False)
-    .agg(listings=("listing_id", "nunique")))
+    .agg(listings=("listing_id", "size")))
 ```
 
 ```{python}
@@ -586,9 +586,9 @@ growth_comparison["growth_ratio"] = (
 ```
 
 ```{python}
-fig, ax = plt.subplots(layout="constrained")
+fig, ax = plt.subplots(figsize=(12, 12), layout="constrained")
 
-# Keep both London areas on one axis, with a gap between the groups.
+# Keep both London areas together, with a gap between the groups.
 offset = 0
 borough_positions = []
 borough_labels = []
@@ -596,21 +596,34 @@ for london_area, colour in zip(["Inner London", "Outer London"], GROWTH_COLOURS)
     area_data = (
         growth_comparison.loc[growth_comparison["london_area"].eq(london_area)]
         .dropna(subset=["growth_ratio"])
-        .sort_values("growth_ratio", ascending=False)
+        .sort_values("growth_ratio", ascending=True)
     )
     positions = range(offset, offset + len(area_data))
-    ax.bar(positions, area_data["growth_ratio"], color=colour, label=london_area, **BAR_STYLE)
+    bars = ax.barh(
+        positions,
+        area_data["growth_ratio"],
+        color=colour,
+        label=london_area,
+        **BAR_STYLE,
+    )
+    ax.bar_label(
+        bars,
+        labels=[f"{value:.1f}×" for value in area_data["growth_ratio"]],
+        padding=3,
+    )
     borough_positions.extend(positions)
     borough_labels.extend(area_data["borough"])
     offset += len(area_data) + 1
 
-ax.set_xticks(borough_positions, borough_labels, rotation=90)
-ax.axhline(0, color=plt.rcParams["axes.edgecolor"], linewidth=plt.rcParams["axes.linewidth"])
-ax.yaxis.set_major_formatter("{x:g}×")
+ax.set_yticks(borough_positions, borough_labels)
+ax.axvline(0, color=plt.rcParams["axes.edgecolor"], linewidth=plt.rcParams["axes.linewidth"])
+ax.xaxis.set_major_formatter("{x:g}×")
 style_chart_axis(
     ax,
     title="Figure 2. Airbnb listing growth relative to housing-stock growth, 2022 to 2025",
-    ylabel="Ratio of Airbnb listing growth to housing stock growth",
+    xlabel="Airbnb listing growth ÷ housing-stock growth",
+    ylabel="Borough",
+    grid_axis="x",
 )
 ax.legend(frameon=False)
 plt.show()
@@ -1509,6 +1522,69 @@ ax.set(
 )
 ax.set_xlim(0, max(impact_shares, default=0) * 1.4 + 1)
 plt.show()
+```
+
+
+## Question 3
+```{python}
+# FIGURE 7: Calendar availability by host archetype
+# Use entire-home listings and the observed calendar availability rate.
+q3_figure7_data = q2_listing_analysis.loc[
+    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+    & q2_listing_analysis["is_entire_home_listing"]
+].dropna(subset=["calendar_available_pct"]).copy()
+
+fig, ax = plt.subplots(figsize=(12, 6), layout="constrained")
+sns.boxplot(
+    data=q3_figure7_data,
+    x="host_archetype",
+    y="calendar_available_pct",
+    order=q2_archetype_order,
+    showfliers=False,
+    color=CHART_COLOURS["box"],
+    ax=ax,
+)
+ax.axhline(
+    100 * 140 / 365,
+    color=CHART_COLOURS["red"],
+    linestyle="--",
+    linewidth=1.5,
+    label="140-night threshold (annualised)",
+)
+ax.set_xticks(
+    range(len(q2_display_labels)),
+    labels=q2_display_labels,
+    rotation=0,
+    ha="center",
+)
+ax.set_ylim(0, 100)
+style_chart_axis(
+    ax,
+    title="Figure 7. Calendar availability by host archetype",
+    xlabel="Host archetype",
+    ylabel="Available days (%)",
+)
+ax.legend(frameon=False)
+plt.show()
+
+# Estimate the share of assessable above-P90 hosts with a listing meeting both nights thresholds.
+q3_assessable_listings = q3_figure7_data.loc[
+    q3_figure7_data["host_archetype"].isin(q2_archetype_order[1:])
+    & q3_figure7_data["estimated_occupancy_l365d"].notna()
+].copy()
+q3_qualifying_listing_mask = (
+    q3_assessable_listings["calendar_available_pct"].ge(100 * 140 / 365)
+    & q3_assessable_listings["estimated_occupancy_l365d"].ge(70)
+)
+q3_assessable_host_count = q3_assessable_listings["host_id"].nunique()
+q3_qualifying_host_count = q3_assessable_listings.loc[
+    q3_qualifying_listing_mask, "host_id"
+].nunique()
+if q3_assessable_host_count:
+    q3_qualifying_host_share = 100 * q3_qualifying_host_count / q3_assessable_host_count
+    print(f"Potentially qualifying above-P90 host accounts: {q3_qualifying_host_share:.1f}%")
+else:
+    print("Potentially qualifying above-P90 host accounts: N/A")
 ```
 
 ## 3.	The Opposition’s proposals: How can they be truly benefit London? 
