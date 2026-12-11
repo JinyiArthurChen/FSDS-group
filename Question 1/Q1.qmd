@@ -698,9 +698,13 @@ Q2_SOURCE_COLUMNS = [
     "id", "host_id",
     "neighbourhood_cleansed", "room_type",
     "estimated_occupancy_l365d", "estimated_revenue_l365d",
+    "reviews_l365d", "availability_365",
 ]
-# Convert the two numeric measures; text that cannot be read as a number becomes missing.
-Q2_NUMERIC_COLUMNS = ["estimated_occupancy_l365d", "estimated_revenue_l365d"]
+# Convert numeric measures; text that cannot be read as a number becomes missing.
+Q2_NUMERIC_COLUMNS = [
+    "estimated_occupancy_l365d", "estimated_revenue_l365d",
+    "reviews_l365d", "availability_365",
+]
 # Read one Inside Airbnb snapshot while preserving identifiers as text.
 def read_q2_listings_file(filename, data_date):
     q2_raw = pd.read_csv(
@@ -730,6 +734,9 @@ def read_q2_listings_file(filename, data_date):
     # Convert occupancy and revenue to numbers; unparseable values are left blank.
     for column in Q2_NUMERIC_COLUMNS:
         q2[column] = pd.to_numeric(q2[column], errors="coerce")
+    q2["calendar_available_pct"] = percentage_of(
+        q2["availability_365"], pd.Series(365, index=q2.index)
+    )
     q2["data_date"] = data_date
     return q2
 ```
@@ -1082,104 +1089,198 @@ def build_q2_income_comparison(revenue_summary, london_income_benchmark_gbp=None
         "london_income_benchmark_gbp": benchmark,
         "host_revenue_to_income_ratio": ratio,
     }])
+
+
+# Load the latest annual snapshot and construct the Question 2 host/listing tables once.
+q2_snapshot = snapshot_files.sort_values("data_date").iloc[-1]
+q2_source_listings = read_q2_listings_file(
+    q2_snapshot["filename"], q2_snapshot["data_date"]
+)
+(
+    q2_listing_analysis,
+    q2_host_profiles,
+    q2_cleaning_audit,
+) = build_q2_host_profiles(q2_source_listings)
+
+q2_cutoffs = q2_host_listing_count_cutoffs(q2_host_profiles)
+q2_p90_cutoff = int(q2_cutoffs.loc[0.90])
+q2_p95_cutoff = int(q2_cutoffs.loc[0.95])
+q2_p99_cutoff = int(q2_cutoffs.loc[0.99])
 ```
 
 #### Question 2: host and listing analysis
 
 ```{python}
-# Use the snapshot with the newest date for listings, reviews and calendar data.
-q2_snapshot = snapshot_files.loc[snapshot_files["data_date"].idxmax()]
-q2_listings = read_q2_listings_file(q2_snapshot["filename"], q2_snapshot["data_date"])
-q2_listing_analysis, q2_host_profiles, q2_data_quality = build_q2_host_profiles(
-    q2_listings
-)
-q2_host_distribution = summarise_q2_host_distribution(q2_host_profiles)
-q2_threshold_sensitivity = summarise_q2_threshold_sensitivity(q2_host_profiles)
-q2_p90_cutoff = int(q2_host_distribution.loc[0, "p90"])
-q2_p95_cutoff = int(q2_host_distribution.loc[0, "p95"])
-q2_p99_cutoff = int(q2_host_distribution.loc[0, "p99"])
+# Find the per-host listing-count column.
+# First try common column names, then search for a numeric column
+# whose name contains both "listing" and "count".
+profiles = q2_host_profiles
 
-print(f"Q2 snapshot date: {q2_snapshot['data_date']:%Y-%m-%d}")
-print("Listing data quality:")
-print(q2_data_quality.to_string(index=False))
-print("Host listing-count distribution:")
-print(q2_host_distribution.to_string(index=False))
-print("Portfolio threshold sensitivity:")
-print(q2_threshold_sensitivity.to_string(index=False))
-
-# IDs stay as text so listing IDs match the reviews and calendar files.
-q2_listing_ids = set(q2_listing_analysis["listing_id"].dropna())
-q2_reviews_url = f"{BASE_URL}{q2_snapshot['filename'].replace('listings', 'reviews')}"
-q2_calendar_url = f"{BASE_URL}{q2_snapshot['filename'].replace('listings', 'calendar')}"
-q2_snapshot_date = q2_snapshot["data_date"]
-
-# Read 500,000 rows at a time to keep the large CSV files within memory.
-review_parts = []
-for chunk in pd.read_csv(
-    q2_reviews_url, usecols=["listing_id", "date"], dtype={"listing_id": "string"},
-    chunksize=500_000,
-):
-    chunk["date"] = pd.to_datetime(chunk["date"], errors="coerce")
-    recent = chunk.loc[
-        chunk["listing_id"].isin(q2_listing_ids)
-        & chunk["date"].between(q2_snapshot_date - pd.Timedelta(days=364), q2_snapshot_date)
-    ]
-    review_parts.append(recent.groupby("listing_id").size())
-q2_review_counts = (
-    pd.concat(review_parts).groupby(level=0).sum()
-    if review_parts else pd.Series(dtype="int64")
-)
-
-
-
-
-calendar_parts = []
-for chunk in pd.read_csv(
-    q2_calendar_url, usecols=["listing_id", "date", "available"],
-    dtype={"listing_id": "string"}, chunksize=500_000,
-):
-    chunk["date"] = pd.to_datetime(chunk["date"], errors="coerce")
-    chunk["available"] = chunk["available"].astype(str).str.lower().map(
-        {"t": True, "true": True, "f": False, "false": False}
-    )
-    future = chunk.loc[
-        chunk["listing_id"].isin(q2_listing_ids)
-        & chunk["date"].between(q2_snapshot_date, q2_snapshot_date + pd.Timedelta(days=364))
-    ].dropna(subset=["available"])
-    calendar_parts.append(
-        future.groupby("listing_id").agg(
-            available_days=("available", "sum"), calendar_days=("available", "count")
-        )
-    )
-q2_calendar = (
-    pd.concat(calendar_parts).groupby(level=0).sum()
-    if calendar_parts else pd.DataFrame(columns=["available_days", "calendar_days"])
-)
-
-# Attach both measures to the listing records used in the figures.
-q2_listing_analysis["reviews_l365d"] = (
-    q2_listing_analysis["listing_id"].map(q2_review_counts).fillna(0)
-)
-q2_listing_analysis["calendar_available_pct"] = (
-    100 * q2_listing_analysis["listing_id"].map(
-        q2_calendar["available_days"] / q2_calendar["calendar_days"]
-    )
-)
-
-# Keep host-account size bands mutually exclusive.
-q2_archetype_order = Q2_HOST_ARCHETYPE_ORDER
-q2_known_listings = q2_listing_analysis.loc[
-    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+count_candidates = [
+    "listing_count",
+    "listings_count",
+    "host_listing_count",
+    "host_listings_count",
+    "n_listings",
+    "calculated_host_listings_count",
 ]
-q2_host_counts = q2_host_profiles["host_archetype"].value_counts().reindex(
-    q2_archetype_order, fill_value=0
-)
-q2_listing_counts = q2_known_listings["host_archetype"].value_counts().reindex(
-    q2_archetype_order, fill_value=0
-)
-q2_listing_shares = 100 * q2_listing_counts / len(q2_listing_analysis)
 
-q2_total_listings = len(q2_listing_analysis)
+count_col = next(
+    (col for col in count_candidates if col in profiles.columns),
+    None,
+)
+
+if count_col is None:
+    for col in profiles.columns:
+        name = str(col).lower()
+        if "listing" in name and "count" in name:
+            count_col = col
+            break
+
+if count_col is None:
+    raise ValueError(
+        "Could not identify the host listing-count column. "
+        f"Available columns: {list(profiles.columns)}"
+    )
+
+# Keep positive listing counts only.
+host_counts = (
+    profiles[count_col]
+    .dropna()
+    .astype(float)
+)
+host_counts = host_counts[host_counts > 0].to_numpy()
+
+if host_counts.size == 0:
+    raise ValueError(
+        f"Column {count_col!r} contains no positive listing counts."
+    )
+
+n_hosts = host_counts.size
+total_listings = host_counts.sum()
+max_count = int(np.ceil(host_counts.max()))
+
+# Build the Lorenz curve: hosts ordered from smallest to largest portfolio.
+sorted_counts = np.sort(host_counts)
+lorenz_x = np.r_[0, np.arange(1, n_hosts + 1) / n_hosts]
+lorenz_y = np.r_[0, np.cumsum(sorted_counts) / total_listings]
+
+# Gini coefficient from the area under the Lorenz curve.
+gini = 1 - 2 * np.trapezoid(lorenz_y, lorenz_x)
+
+thresholds = [2, 5, 10, 15, 20, 25, 30]
+
+# Layout: bar chart and Lorenz curve.
+fig, (ax_bar, ax_lorenz) = plt.subplots(
+    1, 2,
+    figsize=(16, 7),
+    gridspec_kw={"width_ratios": [1.05, 1.25]},
+    constrained_layout=True,
+)
+
+# Left panel: host counts by logarithmically spaced portfolio-size bins
+if max_count <= 1:
+    bin_edges = np.array([0.5, 1.5])
+else:
+    bin_edges = np.unique(
+        np.r_[0.5, np.geomspace(1, max_count + 1, 32)]
+    )
+
+if len(bin_edges) < 2:
+    bin_edges = np.array([0.5, max_count + 0.5])
+
+bin_counts, edges = np.histogram(host_counts, bins=bin_edges)
+centers = np.sqrt(edges[:-1] * edges[1:])
+nonzero = bin_counts > 0
+
+# A log y-axis cannot display bars starting at zero. Start them at 0.5.
+bar_floor = 0.5
+ax_bar.bar(
+    centers[nonzero],
+    bin_counts[nonzero] - bar_floor,
+    width=(edges[1:] - edges[:-1])[nonzero] * 0.88,
+    bottom=bar_floor,
+    color="#3977A8",
+    edgecolor="white",
+    linewidth=0.6,
+)
+
+ax_bar.set_xscale("log")
+ax_bar.set_yscale("log")
+ax_bar.set_xlim(0.7, max(2, max_count * 1.15))
+ax_bar.set_xlabel("Listings per host (log-spaced bins)")
+ax_bar.set_ylabel("Number of hosts (log scale)")
+ax_bar.set_title("Host Portfolio Size Distribution")
+ax_bar.grid(axis="both", which="major", alpha=0.22)
+ax_bar.grid(axis="y", which="minor", alpha=0.10)
+ax_bar.spines[["top", "right"]].set_visible(False)
+
+# Middle panel: Lorenz curve
+ax_lorenz.plot(
+    lorenz_x,
+    lorenz_y,
+    color="#D45B43",
+    linewidth=2.5,
+    label="Lorenz curve",
+    zorder=2,
+)
+ax_lorenz.plot(
+    [0, 1],
+    [0, 1],
+    color="#777777",
+    linestyle="--",
+    linewidth=1.2,
+    label="Line of equality",
+    zorder=1,
+)
+
+ax_lorenz.set_xlim(0, 1)
+ax_lorenz.set_ylim(0, 1)
+ax_lorenz.set_aspect("equal", adjustable="box")
+ax_lorenz.set_xlabel("Cumulative share of hosts")
+ax_lorenz.set_ylabel("Cumulative share of listings")
+ax_lorenz.set_title(f"Host Listing Concentration (Gini = {gini:.3f})")
+ax_lorenz.grid(alpha=0.22)
+ax_lorenz.spines[["top", "right"]].set_visible(False)
+ax_lorenz.legend(loc="upper left", frameon=False)
+
+
+# Mark each exact threshold boundary and place its text beside the point.
+for threshold in thresholds:
+    below_threshold = sorted_counts < threshold
+    at_or_above = sorted_counts >= threshold
+
+    x_boundary = below_threshold.sum() / n_hosts
+    y_boundary = sorted_counts[below_threshold].sum() / total_listings
+
+    host_share = at_or_above.sum() / n_hosts
+    listing_share = sorted_counts[at_or_above].sum() / total_listings
+
+    ax_lorenz.scatter(
+        x_boundary,
+        y_boundary,
+        s=44,
+        color="#3977A8",
+        edgecolor="white",
+        linewidth=0.7,
+        zorder=4,
+    )
+    ax_lorenz.annotate(
+        f"≥{threshold} listings",
+        xy=(x_boundary, y_boundary),
+        xytext=(5, 5),
+        textcoords="offset points",
+        ha="left",
+        va="bottom",
+        fontsize=8.5,
+        color="#244F70",
+        bbox={"boxstyle": "round,pad=0.15", "facecolor": "white", "alpha": 0.75,
+               "edgecolor": "none"},
+        zorder=5,
+    )
+
+fig.suptitle("Host Listing Distribution and Concentration", fontsize=15, y=0.98)
+plt.show()
 ```
 
 #### Host groups and occupancy patterns
@@ -1334,17 +1435,27 @@ panels = [
     ("reviews_l365d", "Reviews in the last 365 days (count)"),
     ("calendar_available_pct", "Available calendar dates in next year (%)"),
 ]
+q2_display_label_map = dict(zip(q2_archetype_order, q2_display_labels))
 for ax, (column, ylabel) in zip(axes, panels):
-    sns.boxplot(
-        data=plot_data, x="host_archetype", y=column,
-        order=q2_archetype_order, showfliers=False,
-        color=CHART_COLOURS["box"], ax=ax,
-    )
+    panel_data = plot_data.loc[plot_data[column].notna()].copy()
+    panel_order = [
+        group for group in q2_archetype_order
+        if group in set(panel_data["host_archetype"])
+    ]
+    if panel_data.empty:
+        ax.text(0.5, 0.5, "No data available", ha="center", va="center")
+    else:
+        sns.boxplot(
+            data=panel_data, x="host_archetype", y=column,
+            order=panel_order, showfliers=False,
+            color=CHART_COLOURS["box"], ax=ax,
+        )
+        ax.set_xticks(
+            range(len(panel_order)),
+            labels=[q2_display_label_map[group] for group in panel_order],
+            rotation=0, ha="center", fontsize=CHART_FONT_SIZE,
+        )
     style_chart_axis(ax, xlabel="Host archetype", ylabel=ylabel)
-    ax.set_xticks(
-        range(len(q2_display_labels)), labels=q2_display_labels, rotation=0, ha="center",
-        fontsize=CHART_FONT_SIZE,
-    )
     if column == "reviews_l365d":
         ax.set_yscale("symlog", linthresh=1)
 fig.suptitle(

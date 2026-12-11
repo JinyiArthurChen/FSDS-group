@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.10.19">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -34,23 +34,24 @@ ul.task-list li input[type="checkbox"] {
 <script src="Q1_files/libs/clipboard/clipboard.min.js"></script>
 <script src="Q1_files/libs/quarto-html/quarto.js" type="module"></script>
 <script src="Q1_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="Q1_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="Q1_files/libs/quarto-html/popper.min.js"></script>
 <script src="Q1_files/libs/quarto-html/tippy.umd.min.js"></script>
 <script src="Q1_files/libs/quarto-html/anchor.min.js"></script>
 <link href="Q1_files/libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="Q1_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="Q1_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="Q1_files/libs/bootstrap/bootstrap.min.js"></script>
 <link href="Q1_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="Q1_files/libs/bootstrap/bootstrap-22b4c1abd28e63ff45684f4962f09b6b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="Q1_files/libs/bootstrap/bootstrap-2298923aa57ba8ee18cf5f2ee937dadc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
 
 </head>
 
-<body class="quarto-light">
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
 <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-  <nav id="TOC" role="doc-toc" class="toc-active">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul class="collapse">
@@ -66,7 +67,7 @@ ul.task-list li input[type="checkbox"] {
   </ul>
 <div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Q1.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
 </div>
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -185,7 +186,7 @@ ul.task-list li input[type="checkbox"] {
 <li><p>Tower Hamlets, Kensington and Chelsea, Camden and Hackney also saw significant increases in Airbnb listings.</p></li>
 </ul>
 <p><strong>This uneven spatial pattern of growth in Airbnb listings already indicates a point, that Airbnb is not necessarily “overtaking” London in the way that the Opposition has sweepingly claimed.</strong></p>
-<div id="9bd0755c" class="cell" data-execution_count="14">
+<div id="1cf56520" class="cell" data-execution_count="14">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -195,7 +196,7 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 <p>Turning over to London’s housing market, the growth in housing stock in the past 5 years has been relatively muted, registering a <strong>‘{python}f”{}“’</strong> increase, from xx million to xx million. <u>Figure 2</u> shows how many times faster Airbnb listings grew than the housing stock in each borough from 2022 to 2025. A value of 1× indicates equal growth, and a negative value indicates that Airbnb listings declined while housing stock grew. The chart includes boroughs with a calculable listing growth rate and positive housing stock growth.</p>
-<div id="cce75646" class="cell" data-execution_count="16">
+<div id="5f710e7d" class="cell" data-execution_count="16">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -205,7 +206,7 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 <p>Further examination of the Airbnb listings as a proportion of housing supply (<u>Figure 3</u>) revealed that across all London boroughs, an average of <strong>‘{python}f”{}“’</strong> of housing supply were listed on Airbnb. At a localised level, inner London boroughs of xx exhibited higher than average proportion of Airbnb listings compared to their respective housing supply, with up to 8% of housing supply listed on Airbnb.</p>
-<div id="ebb27e5b" class="cell" data-execution_count="18">
+<div id="ec697777" class="cell" data-execution_count="18">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -238,37 +239,30 @@ ul.task-list li input[type="checkbox"] {
 <p>Host-level mean, median, quartiles and upper percentiles describe the distribution and its long tail. Integer cutoffs use the higher observed quantile; ties can make the share above a cutoff differ from the nominal 10%, 5% or 1%, and identical cutoffs can leave an intermediate band empty. These statistics inform the policy discussion but do not, by themselves, establish legal landlord status.</p>
 <section id="question-2-host-and-listing-analysis" class="level4">
 <h4 class="anchored" data-anchor-id="question-2-host-and-listing-analysis">Question 2: host and listing analysis</h4>
-<div id="68009c74" class="cell" data-execution_count="21">
-<div class="cell-output cell-output-stdout">
-<pre><code>Q2 snapshot date: 2026-09-17
-Listing data quality:
- source_rows  missing_listing_id_rows  duplicate_listing_ids  repeated_listing_rows_removed  conflicting_host_ids  conflicting_room_types  conflicting_boroughs  unique_listings_kept  listings_without_known_host  host_id_coverage_pct
-       91954                        0                      0                              0                     0                       0                     0                 91954                            0                 100.0
-Host listing-count distribution:
- known_host_accounts  mean_listings_per_host  median  q1  q3  iqr  p90  p95  p99  maximum  single_listing_hosts_pct  mean_to_median_ratio
-               51348                  1.7908       1   1   1    0    2    4   14      501                 79.777207                1.7908
-Portfolio threshold sensitivity:
-percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_cutoff  share_of_known_hosts_above_cutoff_pct  listings_above_cutoff  share_of_known_host_listings_above_cutoff_pct  entire_home_listings_above_cutoff
-              P90                     2                     10384                4939                               9.618680                  40100                                      43.608761                              28642
-              P95                     4                      3127                2245                               4.372127                  31136                                      33.860408                              23856
-              P99                    14                       564                 510                               0.993223                  18147                                      19.734867                              15277</code></pre>
+<div id="25903b11" class="cell" data-execution_count="21">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Q1_files/figure-html/cell-22-output-1.png" width="1522" height="683" class="figure-img"></p>
+</figure>
+</div>
 </div>
 </div>
 </section>
 <section id="host-groups-and-occupancy-patterns" class="level4">
 <h4 class="anchored" data-anchor-id="host-groups-and-occupancy-patterns">Host groups and occupancy patterns</h4>
 <p>Bars compare host counts and the share of listings held by each host group.</p>
-<div id="71347632" class="cell" data-execution_count="22">
+<div id="a1823cc5" class="cell" data-execution_count="22">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-23-output-1.png" width="1137" height="474" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-23-output-1.png" width="1137" height="472" class="figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
 <p>Estimated occupied nights, reviews and available calendar dates are shown separately; the latter two are not bookings.</p>
-<div id="ef846b9b" class="cell" data-execution_count="23">
+<div id="a3b99115" class="cell" data-execution_count="23">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -281,7 +275,7 @@ percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_c
 <section id="estimated-annual-revenue-for-hosts-above-the-p90-listing-count-cutoff" class="level4">
 <h4 class="anchored" data-anchor-id="estimated-annual-revenue-for-hosts-above-the-p90-listing-count-cutoff">Estimated annual revenue for hosts above the P90 listing-count cutoff</h4>
 <p>Gross listing revenue is not personal income; the red line is the <a href="https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/placeofresidencebylocalauthorityashetable8">ONS provisional 2026 London median full-time pay benchmark</a>.</p>
-<div id="a05b50e8" class="cell" data-execution_count="24">
+<div id="8785e582" class="cell" data-execution_count="24">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -297,7 +291,7 @@ percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_c
 <section id="hosts-above-the-p90-listing-count-cutoff-by-borough" class="level4">
 <h4 class="anchored" data-anchor-id="hosts-above-the-p90-listing-count-cutoff-by-borough">Hosts above the P90 listing-count cutoff by borough</h4>
 <p>Each borough is shaded by entire-home listings held by accounts above the observed P90 listing-count cutoff, as a share of all unique listings.</p>
-<div id="17dd331a" class="cell" data-execution_count="25">
+<div id="9cc9b035" class="cell" data-execution_count="25">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -310,11 +304,11 @@ percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_c
 <section id="listings-associated-with-hosts-above-the-p90-cutoff" class="level4">
 <h4 class="anchored" data-anchor-id="listings-associated-with-hosts-above-the-p90-cutoff">Listings associated with hosts above the P90 cutoff</h4>
 <p>Bars compare entire-home listings held by hosts above the P90 listing-count cutoff with all listings held by those hosts.</p>
-<div id="a53e76eb" class="cell" data-execution_count="26">
+<div id="82750b5b" class="cell" data-execution_count="26">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-27-output-1.png" width="1068" height="587" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-27-output-1.png" width="1067" height="587" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -404,7 +398,8 @@ percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_c
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -413,8 +408,69 @@ percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_c
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -428,6 +484,7 @@ percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_c
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -590,44 +647,54 @@ percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_c
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -725,6 +792,9 @@ percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_c
       }
     }
   });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script>
 </div> <!-- /content -->
 
