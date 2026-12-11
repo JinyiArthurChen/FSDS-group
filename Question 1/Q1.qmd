@@ -480,11 +480,11 @@ Over the past five years, Airbnb listings rose from 69,351 to a peak of 96,651 i
 annual_snapshot_dates = (
     snapshot_files[["year", "data_date"]].drop_duplicates().sort_values("year"))
 
-# Count unique listings per borough and snapshot year
+# Each retained row is one unique listing in its borough for that snapshot.
 yearly_borough = (
     listings_all.assign(year=listings_all["data_date"].dt.year)
     .groupby(["year", "area_key"], as_index=False)
-    .agg(listings=("listing_id", "nunique")))
+    .agg(listings=("listing_id", "size")))
 ```
 
 ```{python}
@@ -586,9 +586,9 @@ growth_comparison["growth_ratio"] = (
 ```
 
 ```{python}
-fig, ax = plt.subplots(layout="constrained")
+fig, ax = plt.subplots(figsize=(12, 12), layout="constrained")
 
-# Keep both London areas on one axis, with a gap between the groups.
+# Keep both London areas together, with a gap between the groups.
 offset = 0
 borough_positions = []
 borough_labels = []
@@ -596,21 +596,34 @@ for london_area, colour in zip(["Inner London", "Outer London"], GROWTH_COLOURS)
     area_data = (
         growth_comparison.loc[growth_comparison["london_area"].eq(london_area)]
         .dropna(subset=["growth_ratio"])
-        .sort_values("growth_ratio", ascending=False)
+        .sort_values("growth_ratio", ascending=True)
     )
     positions = range(offset, offset + len(area_data))
-    ax.bar(positions, area_data["growth_ratio"], color=colour, label=london_area, **BAR_STYLE)
+    bars = ax.barh(
+        positions,
+        area_data["growth_ratio"],
+        color=colour,
+        label=london_area,
+        **BAR_STYLE,
+    )
+    ax.bar_label(
+        bars,
+        labels=[f"{value:.1f}×" for value in area_data["growth_ratio"]],
+        padding=3,
+    )
     borough_positions.extend(positions)
     borough_labels.extend(area_data["borough"])
     offset += len(area_data) + 1
 
-ax.set_xticks(borough_positions, borough_labels, rotation=90)
-ax.axhline(0, color=plt.rcParams["axes.edgecolor"], linewidth=plt.rcParams["axes.linewidth"])
-ax.yaxis.set_major_formatter("{x:g}×")
+ax.set_yticks(borough_positions, borough_labels)
+ax.axvline(0, color=plt.rcParams["axes.edgecolor"], linewidth=plt.rcParams["axes.linewidth"])
+ax.xaxis.set_major_formatter("{x:g}×")
 style_chart_axis(
     ax,
     title="Figure 2. Airbnb listing growth relative to housing-stock growth, 2022 to 2025",
-    ylabel="Ratio of Airbnb listing growth to housing stock growth",
+    xlabel="Airbnb listing growth ÷ housing-stock growth",
+    ylabel="Borough",
+    grid_axis="x",
 )
 ax.legend(frameon=False)
 plt.show()
