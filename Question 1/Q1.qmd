@@ -173,7 +173,7 @@ def plot_borough_choropleth(ax, data, column, outlines, cmap="YlOrRd", **plot_op
         column=column, cmap=cmap, edgecolor="white", linewidth=0.4,
         ax=ax, **plot_options,
     )
-    outlines.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
+    outlines.boundary.plot(ax=ax, color="black", linewidth=1.5, zorder=3)
     ax.set_axis_off()
 ```
 
@@ -205,7 +205,7 @@ BAR_STYLE = {"edgecolor": "white", "linewidth": 0.7}
 CHART_FONT_SIZE = 12
 
 plt.rcParams.update({
-    "font.family": "Roboto",
+    "font.family": "DejaVu Sans",
     "font.size": CHART_FONT_SIZE,
     "axes.labelsize": CHART_FONT_SIZE,
     "axes.titlesize": CHART_FONT_SIZE,
@@ -371,10 +371,11 @@ neighbourhoods = gpd.read_file(GEOJSON_URL)
 # Download zipped Inner and Outer London shapefile and align CRS with neighbourhoods
 try:
     with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
-        inner_outer_boundaries = gpd.read_file(io.BytesIO(response.read()))
-    inner_outer_boundaries = inner_outer_boundaries.to_crs(neighbourhoods.crs)
+        london_boundaries = gpd.read_file(io.BytesIO(response.read()))
+    inner_london_outline = london_boundaries.loc[london_boundaries["Designated"].eq("Inner")]
+    inner_london_outline = inner_london_outline.to_crs(neighbourhoods.crs)
 except (URLError, TimeoutError):
-    inner_outer_boundaries = None
+    inner_london_outline = None
 
 # Load the ODS housing stock workbook into memory using the ODF engine
 housing_workbook = pd.ExcelFile(
@@ -422,9 +423,10 @@ borough_boundaries["london_area"] = borough_boundaries["area_key"].map(
     london_area_by_key
 )
 
-# Build fallback Inner/Outer boundaries from dissolved boroughs if the external download failed
-if inner_outer_boundaries is None:
-    inner_outer_boundaries = borough_boundaries.dissolve(by="london_area")
+# Dissolve Inner London boroughs to get one outline if the download failed.
+if inner_london_outline is None:
+    inner_boroughs = borough_boundaries.loc[borough_boundaries["london_area"].eq("Inner London")]
+    inner_london_outline = inner_boroughs.dissolve()
 
 # Match listings to the borough boundaries using the cleaned names
 listings_all["area_key"] = normalise_area(listings_all["borough"])
@@ -488,7 +490,7 @@ for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
     # A borough absent from this snapshot has zero recorded listings
     map_data["listings"] = map_data["listings"].fillna(0)
     plot_borough_choropleth(
-        ax, map_data, "listings", inner_outer_boundaries,
+        ax, map_data, "listings", inner_london_outline,
         cmap=listing_cmap, norm=listing_norm,
     )
     total_listings = int(counts["listings"].sum())
@@ -646,7 +648,7 @@ if ratio_breaks:
     )
 
     plot_borough_choropleth(
-        ax, listing_stock_ratio, "ratio_class", inner_outer_boundaries,
+        ax, listing_stock_ratio, "ratio_class", inner_london_outline,
         legend=True, legend_kwds={"title": "Listings as % of housing stock", "loc": "lower left"},
         missing_kwds={"color": "#dddddd", "label": "No data"},
     )
@@ -657,24 +659,6 @@ if ratio_breaks:
     for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
         legend_text.set_text(label)
 ax.set_title("Figure 3: Airbnb listings as a share of housing stock")
-plt.show()
-```
-
-```{python}
-fig, ax = plt.subplots(figsize=(7, 5), layout="constrained")
-
-draw_bar_chart(
-    ax,
-    listing_stock_summary["london_area"],
-    listing_stock_summary["listings_pct_housing_stock"],
-    colours=AREA_COLOURS,
-    label_format="%.2f%%",
-)
-style_chart_axis(
-    ax,
-    title="2026 listings / 2025 dwelling stock",
-    ylabel="Listings as % of dwellings",
-)
 plt.show()
 ```
 
@@ -1335,7 +1319,7 @@ q2_borough_map["professional_share_pct"] = np.where(
 
 fig, ax = plt.subplots(figsize=(12, 9), layout="constrained")
 plot_borough_choropleth(
-    ax, q2_borough_map, "professional_share_pct", inner_outer_boundaries,
+    ax, q2_borough_map, "professional_share_pct", inner_london_outline,
     cmap="OrRd", legend=True,
     legend_kwds={"label": "Qualifying listings (% of all)"},
     missing_kwds={"color": "#dddddd", "label": "No listings / no data"},
