@@ -142,8 +142,6 @@ AREA_ALIASES = {
 }
 ```
 
-## Reusable functions
-
 ```{python}
 # Apply the same borough matching rules to all datasets
 def normalise_area(values):
@@ -160,7 +158,91 @@ def normalise_area(values):
         if pd.notna(value)
         else value
     )
+```
 
+```{python}
+# A non-positive total leaves the percentage undefined
+def percentage_of(part, total):
+    return part / total.where(total > 0) * 100
+```
+
+```{python}
+# Plot a choropleth map of London boroughs
+def plot_borough_choropleth(ax, data, column, outlines, cmap="YlOrRd", **plot_options):
+    data.plot(
+        column=column, cmap=cmap, edgecolor="white", linewidth=0.4,
+        ax=ax, **plot_options,
+    )
+    outlines.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
+    ax.set_axis_off()
+```
+
+## Shared chart styling
+
+```{python}
+# Reuse these colours and helpers so every figure follows the same visual style.
+CHART_COLOURS = {
+    "blue": "#4c78a8",
+    "blue_light": "#72a0c1",
+    "orange": "#e6864a",
+    "teal": "#377b91",
+    "dark_orange": "#a63603",
+    "rust": "#b84a3a",
+    "gold": "#e5a84b",
+    "yellow": "#e9a23b",
+    "red": "#d1495b",
+    "box": "#8db7c7",
+    "missing": "#dddddd",
+}
+
+HOST_TYPE_COLOURS = [CHART_COLOURS["blue"], CHART_COLOURS["blue_light"], CHART_COLOURS["orange"]]
+GROWTH_COLOURS = [CHART_COLOURS["dark_orange"], CHART_COLOURS["teal"]]
+AREA_COLOURS = [CHART_COLOURS["rust"], CHART_COLOURS["gold"]]
+IMPACT_COLOURS = [CHART_COLOURS["red"], CHART_COLOURS["yellow"]]
+LISTINGS_MAP_COLOUR = "YlOrRd"
+PROFESSIONAL_MAP_COLOUR = "OrRd"
+BAR_STYLE = {"edgecolor": "white", "linewidth": 0.7}
+
+def draw_bar_chart(ax, categories, values, colours, label_format=None, horizontal=False):
+    if horizontal:
+        bars = ax.barh(categories, values, color=colours, **BAR_STYLE)
+    else:
+        bars = ax.bar(categories, values, color=colours, **BAR_STYLE)
+    if label_format:
+        ax.bar_label(bars, fmt=label_format, padding=3)
+    return bars
+
+def style_chart_axis(ax, title="", xlabel="", ylabel="", grid_axis="y"):
+    ax.set(title=title, xlabel=xlabel, ylabel=ylabel)
+    ax.grid(axis=grid_axis, color="#e6e6e6", linewidth=0.7)
+    ax.set_axisbelow(True)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.tick_params(axis="both", labelsize=9)
+    return ax
+```
+
+## Figure outputs
+
+{{< pagebreak >}}
+
+## 1. Inside London's property landscape: Is Airbnb 'out of control'?
+
+The Opposition’s claim and proposal are simply an opportunistic move amidst the elections. It is easy to see through their political play, noting that several active calls for regulatory reform and frameworks have been in place or are underway in London –  
+
+* With the Deregulation Act 2015, Londoners can only short-let their home for up to 90 nights per calendar year, unless planning permission is obtained (Mayor of London, 2023a; Deregulation Act 2015, s.44).
+
+* Calls for short-term lets licensing scheme (Mayor of London, 2023b). 
+
+* Underpinned by the Levelling-up and Regeneration Act 2023, a mandatory national short-term registration scheme in England is expected to launch in 2027 (Department for Culture, Media and Sport, 2024). 
+
+This report investigates two main perspectives that could check against the Opposition’s assertion that Airbnb is ‘out of control’ in London –  
+
+* **Housing and social impact.** Many studies have shown that the rise in Airbnb has reduced available housing stock and consequently caused higher housing prices and rents (Barron et al., 2017; Todd et al., 2021). Spatially, geographical concentrations of Airbnb listings have also shown to create undesired impacts such as gentrification (Wachsmuth and Weisler, 2018) and racial discrimination (Cheng and Foley, 2018). 
+
+* **Regulatory governance.** There have been reports of short-term lets breaching reulations (Vickers, 2025).  Long-term housing supply and affordability issues may persist, and the economic benefits of such sharing economy will remain concentrated in the hands of few, while the consequences are borne by majority.
+
+```{python}
 # Count each listing ID at most once per snapshot
 def read_listings_file(filename, data_date):
     listings = pd.read_csv(
@@ -201,24 +283,9 @@ def read_housing_stock(workbook, year):
 ```
 
 ```{python}
-# A non-positive total leaves the percentage undefined
-def percentage_of(part, total):
-    return part / total.where(total > 0) * 100
-
 # Growth is undefined when the starting value is zero or missing
 def percentage_growth(start, end):
     return (end / start.where(start > 0) - 1) * 100
-```
-
-```{python}
-# Plot a choropleth map of London boroughs
-def plot_borough_choropleth(ax, data, column, outlines, cmap="YlOrRd", **plot_options):
-    data.plot(
-        column=column, cmap=cmap, edgecolor="white", linewidth=0.4,
-        ax=ax, **plot_options,
-    )
-    outlines.boundary.plot(ax=ax, color="#444444", linewidth=0.7)
-    ax.set_axis_off()
 ```
 
 ```{python}
@@ -251,6 +318,381 @@ def jenks_breaks(values, max_classes=5):
     )
     return [ordered_values[index - 1] for index in best_splits] + [ordered_values[-1]]
 ```
+
+### Data loading and cleaning
+
+```{python}
+# Read the directory index once to find the snapshot filenames
+listing_index = urlopen(BASE_URL).read().decode("utf-8")
+
+listing_files = [
+    (
+        filename,
+        pd.to_datetime(
+            re.match(r"\d{4}-?\d{2}-?\d{2}", filename)
+            .group()
+            .replace("-", ""),
+            format="%Y%m%d",
+            errors="coerce",
+        ),
+    )
+    for filename in sorted(set(re.findall(
+        r"\d{4}-?\d{2}-?\d{2}-London-listings\.csv\.gz",
+        listing_index,
+    )))
+]
+
+# Select dates before downloading the CSVs so only the annual snapshots are read
+snapshot_files = pd.DataFrame(listing_files, columns=["filename", "data_date"])
+snapshot_files["year"] = snapshot_files["data_date"].dt.year
+snapshot_files = snapshot_files.loc[snapshot_files["year"].between(2022, 2026)]
+latest_dates = snapshot_files.groupby("year")["data_date"].transform("max")
+snapshot_files = snapshot_files.loc[snapshot_files["data_date"].eq(latest_dates)]
+
+listings_all = pd.concat(
+    [read_listings_file(row.filename, row.data_date) for row in snapshot_files.itertuples()],
+    ignore_index=True,
+)
+
+neighbourhoods = gpd.read_file(GEOJSON_URL)
+
+# Download zipped Inner and Outer London shapefile and align CRS with neighbourhoods
+try:
+    with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
+        inner_outer_boundaries = gpd.read_file(io.BytesIO(response.read()))
+    inner_outer_boundaries = inner_outer_boundaries.to_crs(neighbourhoods.crs)
+except (URLError, TimeoutError):
+    inner_outer_boundaries = None
+
+# Load the ODS housing stock workbook into memory using the ODF engine
+housing_workbook = pd.ExcelFile(
+    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
+    engine="odf",
+)
+```
+
+```{python}
+# Build the normalised lookup key set for Inner London boroughs
+inner_area_keys = set(
+    normalise_area(pd.Series(list(INNER_BOROUGHS))).dropna()
+)
+
+# Clean neighbourhood names and generate normalised matching keys
+neighbourhoods["borough"] = neighbourhoods["neighbourhood"].str.strip()
+neighbourhoods["area_key"] = normalise_area(
+    neighbourhoods["borough"]
+)
+
+# Merge neighbourhood polygons into borough-level boundaries by area_key
+borough_boundaries = (
+    neighbourhoods[["borough", "area_key", "geometry"]]
+    .dropna(subset=["area_key"])
+    .dissolve(
+        by="area_key",
+        aggfunc={"borough": "first"},
+    )
+    .reset_index()
+)
+
+# Collect all borough keys present in the boundary dataset
+london_area_keys = set(borough_boundaries["area_key"].dropna())
+
+# Use the London Plan inner list and the borough boundary coverage to define Outer London
+outer_area_keys = london_area_keys - inner_area_keys
+
+# Map each normalised borough key to its Inner or Outer London classification
+london_area_by_key = dict.fromkeys(inner_area_keys, "Inner London")
+
+london_area_by_key.update(dict.fromkeys(outer_area_keys, "Outer London"))
+
+# Assign the Inner and Outer London label to each borough boundary
+borough_boundaries["london_area"] = borough_boundaries["area_key"].map(
+    london_area_by_key
+)
+
+# Build fallback Inner/Outer boundaries from dissolved boroughs if the external download failed
+if inner_outer_boundaries is None:
+    inner_outer_boundaries = borough_boundaries.dissolve(by="london_area")
+
+# Match listings to the borough boundaries using the cleaned names
+listings_all["area_key"] = normalise_area(listings_all["borough"])
+
+# Combine Table 100 totals for the two comparison years.
+housing_stock = pd.concat(
+    [read_housing_stock(housing_workbook, year) for year in (2022, 2025)],
+    ignore_index=True,
+)
+
+# Keep one housing stock record per London borough and year
+housing_stock = housing_stock.loc[
+    housing_stock["area_key"].isin(london_area_keys)
+].drop_duplicates(["year", "area_key"])
+```
+
+### 1.1 State of affairs in London's Airbnb market and housing supply
+
+In the most recent 5 years between 2022 – 2026 ([Figure 1]{.underline}), the number of Airbnb listings in London rose from 69,351 to 96,651 in 2025 at its peak (up to a 39% increase), before declining 5% to 91,954. A significant increase occurred between 2022 – 2023, and new listings were largely concentrated in the inner London boroughs. More specifically,   
+
+* Westminster registered the largest increase of **'{python}f"{}"'** listings, contributing to **'{python}f"{}"'** of the total increase in listings.
+
+* Tower Hamlets, Kensington and Chelsea, Camden and Hackney also saw significant increases in Airbnb listings. 
+
+**This uneven spatial pattern of growth in Airbnb listings already indicates a point, that Airbnb is not necessarily “overtaking” London in the way that the Opposition has sweepingly claimed.**
+
+```{python}
+annual_snapshot_dates = (
+    snapshot_files[["year", "data_date"]].drop_duplicates().sort_values("year")
+)
+
+# Count unique listings per borough and snapshot year
+yearly_borough = (
+    listings_all.assign(year=listings_all["data_date"].dt.year)
+    .groupby(["year", "area_key"], as_index=False)
+    .agg(listings=("listing_id", "nunique"))
+)
+```
+
+```{python}
+# Compute class bin edges: 500-unit steps up to 2,000, then 1,000-unit steps above
+max_listings = int(yearly_borough["listings"].max())
+bin_size = 500 if max_listings < 2_000 else 1_000
+upper_edge = (max_listings // bin_size + 1) * bin_size
+listing_bins = list(range(0, min(upper_edge, 2_000) + 1, 500))
+listing_bins += list(range(3_000, upper_edge + 1, 1_000))
+
+# Use the Roboto font family for all figures to match the report style
+plt.rcParams.update({"font.family": "Roboto"})
+
+# Build a discrete colormap and boundary normaliser matching the listing bins
+listing_cmap = plt.get_cmap(LISTINGS_MAP_COLOUR, len(listing_bins) - 1)
+listing_norm = BoundaryNorm(listing_bins, listing_cmap.N)
+
+fig, axes = plt.subplots(2, 3, figsize=(13, 8), layout="constrained")
+axes = axes.ravel()
+
+# Plot a choropleth map for each annual snapshot
+for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
+    counts = yearly_borough.loc[
+        yearly_borough["year"].eq(snapshot.year), ["area_key", "listings"]
+    ]
+    map_data = borough_boundaries.merge(counts, on="area_key", how="left")
+    # A borough absent from this snapshot has zero recorded listings
+    map_data["listings"] = map_data["listings"].fillna(0)
+    plot_borough_choropleth(
+        ax, map_data, "listings", inner_outer_boundaries,
+        cmap=listing_cmap, norm=listing_norm,
+    )
+    total_listings = int(counts["listings"].sum())
+    ax.set_title(f"{snapshot.data_date:%Y}",
+    fontweight="bold",
+    fontsize=12,
+    pad=18)
+    ax.text(0.5,
+    1.01,
+    f"{total_listings:,} listings",
+    transform=ax.transAxes,
+    ha="center",
+    va="bottom",
+    fontsize=11)
+
+
+for ax in axes[len(annual_snapshot_dates):]:
+    ax.set_axis_off()
+colour_scale = plt.cm.ScalarMappable(norm=listing_norm, cmap=listing_cmap)
+tick_step = 500 if upper_edge <= 4_000 else 2_000
+colour_ticks = [edge for edge in listing_bins if edge % tick_step == 0]
+if colour_ticks[-1] != upper_edge:
+    colour_ticks.append(upper_edge)
+
+colourbar = fig.colorbar(
+    colour_scale, ax=axes.tolist(), orientation="horizontal",
+    ticks=colour_ticks, format="{x:,.0f}", spacing="proportional",
+    shrink=0.72, aspect=45, pad=0.045, drawedges=True,
+)
+colourbar.set_label("Number of Airbnb listings", fontsize=10, labelpad=7)
+colourbar.ax.tick_params(labelsize=9, length=3, width=0.6, color="0.4")
+colourbar.outline.set_visible(False)
+colourbar.dividers.set_color("white")
+colourbar.dividers.set_linewidth(0.5)
+fig.suptitle("Figure 1: Airbnb listings across London boroughs\nover the last 5 years (2022–2026)",
+fontfamily="Lora",
+fontsize=15,
+y=1.08)
+plt.show()
+```
+
+Turning over to London’s housing market, the growth in housing stock in the past 5 years has been relatively muted, registering a **'{python}f"{}"'** increase, from xx million to xx million. Comparing the growth in Airbnb listings and housing stock across the London boroughs ([Figure 2]{.underline}),  
+
+* Inner London boroughs exhibit higher growth in Airbnb listings compared to housing stock. 
+
+* xx areas saw the growth of Airbnb listings outstrip that of their housing supply, by up to **'{python}f"{}"'** times.
+
+```{python}
+# Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025
+listing_counts = yearly_borough.pivot(
+    index="area_key", columns="year", values="listings"
+).reindex(index=borough_boundaries["area_key"])
+listing_counts = listing_counts.fillna(0).reindex(columns=[2022, 2025])
+housing_counts = housing_stock.pivot(
+    index="area_key", columns="year", values="housing_stock"
+).reindex(columns=[2022, 2025])
+
+growth_comparison = borough_boundaries[["area_key", "borough", "london_area"]].copy()
+growth_comparison["Airbnb listings"] = growth_comparison["area_key"].map(
+    percentage_growth(listing_counts[2022], listing_counts[2025])
+)
+growth_comparison["Housing stock"] = growth_comparison["area_key"].map(
+    percentage_growth(housing_counts[2022], housing_counts[2025])
+)
+
+# Reshape the growth comparison DataFrame for plotting with seaborn
+growth_plot = growth_comparison.melt(
+    id_vars=["borough", "london_area"],
+    value_vars=["Airbnb listings", "Housing stock"],
+    var_name="measure",
+    value_name="growth_pct",
+)
+```
+
+```{python}
+fig, axes = plt.subplots(1, 2, figsize=(14, 9), sharex=True, layout="constrained")
+
+# Plot the growth comparison bar charts for Inner and Outer London boroughs
+for ax, london_area in zip(axes, ["Inner London", "Outer London"]):
+    area_data = growth_plot.loc[growth_plot["london_area"].eq(london_area)]
+    borough_order = growth_comparison.loc[
+        growth_comparison["london_area"].eq(london_area)
+    ].sort_values("Airbnb listings", ascending=False)["borough"]
+    sns.barplot(
+        data=area_data, x="growth_pct", y="borough", hue="measure",
+        order=borough_order, hue_order=["Airbnb listings", "Housing stock"],
+        palette=GROWTH_COLOURS, ax=ax,
+    )
+    ax.axvline(0, color="0.4", linewidth=0.8)
+    style_chart_axis(ax, title=london_area, xlabel="Growth (%)", ylabel="", grid_axis="x")
+    ax.get_legend().remove()
+
+handles, labels = axes[0].get_legend_handles_labels()
+fig.legend(handles, labels, loc="outside lower center", ncols=2, frameon=False)
+fig.suptitle("Figure 2:Airbnb listings and housing stock growth by borough, 2022–2025")
+plt.show()
+```
+
+Further examination of the Airbnb listings as a proportion of housing supply ([Figure 3]{.underline}) revealed that across all London boroughs, an average of **'{python}f"{}"'** of housing supply were listed on Airbnb. At a localised level, inner London boroughs of xx exhibited higher than average proportion of Airbnb listings compared to their respective housing supply, with up to 8% of housing supply listed on Airbnb.  
+
+```{python}
+# Use the latest 2026 listing snapshot
+latest_listings = yearly_borough.loc[
+    yearly_borough["year"].eq(2026),
+    ["area_key", "listings"],
+]
+
+# Compute the 2025 housing stock for each borough
+housing_2025 = housing_stock.loc[
+    housing_stock["year"].eq(2025),
+    ["area_key", "housing_stock"],
+]
+
+# Merge borough boundaries with the latest listings and 2025 housing stock, calculating the listings-to-housing ratio
+listing_stock_ratio = borough_boundaries.merge(
+    latest_listings,
+    on="area_key",
+    how="left",
+).merge(
+    housing_2025,
+    on="area_key",
+    how="left",
+)
+
+# Fill unlisted boroughs with zero only when the 2026 snapshot exists
+if 2026 in annual_snapshot_dates["year"].values:
+    listing_stock_ratio["listings"] = listing_stock_ratio["listings"].fillna(0)
+
+# Calculate the percentage of listings relative to housing stock, avoiding division by zero
+listing_stock_ratio["listings_pct_housing_stock"] = percentage_of(
+    listing_stock_ratio["listings"], listing_stock_ratio["housing_stock"]
+)
+
+# Sum listings and dwellings before calculating each area’s overall ratio
+listing_stock_summary = (
+    listing_stock_ratio.groupby("london_area", as_index=False)
+    .agg(
+        listings=("listings", "sum"),
+        housing_stock=("housing_stock", "sum"),
+    )
+)
+listing_stock_summary["listings_pct_housing_stock"] = percentage_of(
+    listing_stock_summary["listings"], listing_stock_summary["housing_stock"]
+)
+```
+
+```{python}
+ratio_column = "listings_pct_housing_stock"
+# Use Jenks class upper bounds to assign each borough its map colour
+ratio_breaks = jenks_breaks(listing_stock_ratio[ratio_column])
+fig, ax = plt.subplots(figsize=(10, 7), layout="constrained")
+if ratio_breaks:
+    listing_stock_ratio["ratio_class"] = pd.cut(
+        listing_stock_ratio[ratio_column], bins=[float("-inf")] + ratio_breaks,
+        labels=range(len(ratio_breaks)),
+    )
+
+    plot_borough_choropleth(
+        ax, listing_stock_ratio, "ratio_class", inner_outer_boundaries,
+        legend=True, legend_kwds={"title": "Listings as % of housing stock", "loc": "lower left"},
+        missing_kwds={"color": "#dddddd", "label": "No data"},
+    )
+    class_labels = [f"≤ {ratio_breaks[0]:.2f}%"]
+    class_labels += [
+        f"> {lower:.2f}% to {upper:.2f}%" for lower, upper in zip(ratio_breaks, ratio_breaks[1:])
+    ]
+    for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
+        legend_text.set_text(label)
+ax.set_title("Figure 3: Airbnb listings as a share of housing stock")
+plt.show()
+```
+
+```{python}
+fig, ax = plt.subplots(figsize=(7, 5), layout="constrained")
+
+draw_bar_chart(
+    ax,
+    listing_stock_summary["london_area"],
+    listing_stock_summary["listings_pct_housing_stock"],
+    colours=AREA_COLOURS,
+    label_format="%.2f%%",
+)
+style_chart_axis(
+    ax,
+    title="2026 listings / 2025 dwelling stock",
+    ylabel="Listings as % of dwellings",
+)
+plt.show()
+```
+
+**Analysis of the relative growth of Airbnb listings as compared to housing supply across the London boroughs reinforces the point that the impact of Airbnb is localised. The Opposition’s claim is a projected and generalised one, when it is the localised impacts that truly matter.**
+
+### 1.2 Potential scale of regulatory contravention
+
+Around [X] entire-home listings indicate 90 or more nights let per year, but they cannot be counted as breaches until planning permission has been checked. They are concentrated in [named inner London boroughs]; in [X] areas, listings above the 90-night threshold account for approximately [X%–X%] of entire-home listings. 
+
+The scale of this issue may be larger than what can be currently estimated, as landlords are found to be creating multiple listings for their properties to get around the rules for short-lets (Benjamin and Lynn, 2025). 
+
+That said, concerns stemming from the regulatory perspective are focused on a specific sub-segment of the Airbnb market, entire homes. Further, the impact of regulatory contravention on the wider housing market must be further investigated and proven. Hence, for the Opposition to claim that Airbnb is ‘out of control’ from this perspective is once again a convenient but blunt one.   
+
+**On balance, the Mayor’s office should take a strategic approach towards the Opposition’s claim, by critically looking the specific areas of concern to formulate targeted interventions that support the sustainability of short-term lets in London.**  
+
+{{< pagebreak >}}
+
+## 2. A critical review: Where might greater 'control' indeed be required?
+
+The Opposition has set the tone that claiming back ‘control’ necessitates all 'professional landlords' being mandated to register their properties and pay increased council tax. This policy proposal has practical questions that are unanswered, and our analysis will break it down by examining –  
+
+* Who these ‘professional landlords’ are and how large this group is 
+
+* What the corresponding scale of impact might look like
+
+### 2.1 Defining 'professional landlords'
 
 ```{python}
 # Keep only the listing, host, room type, occupancy and revenue fields used in Q2.
@@ -551,430 +993,7 @@ def build_q2_income_comparison(revenue_summary, london_income_benchmark_gbp=None
     }])
 ```
 
-## Shared chart styling
-
-```{python}
-# Reuse these colours and helpers so every figure follows the same visual style.
-CHART_COLOURS = {
-    "blue": "#4c78a8",
-    "blue_light": "#72a0c1",
-    "orange": "#e6864a",
-    "teal": "#377b91",
-    "dark_orange": "#a63603",
-    "rust": "#b84a3a",
-    "gold": "#e5a84b",
-    "yellow": "#e9a23b",
-    "red": "#d1495b",
-    "box": "#8db7c7",
-    "missing": "#dddddd",
-}
-
-HOST_TYPE_COLOURS = [CHART_COLOURS["blue"], CHART_COLOURS["blue_light"], CHART_COLOURS["orange"]]
-GROWTH_COLOURS = [CHART_COLOURS["dark_orange"], CHART_COLOURS["teal"]]
-AREA_COLOURS = [CHART_COLOURS["rust"], CHART_COLOURS["gold"]]
-IMPACT_COLOURS = [CHART_COLOURS["red"], CHART_COLOURS["yellow"]]
-LISTINGS_MAP_COLOUR = "YlOrRd"
-PROFESSIONAL_MAP_COLOUR = "OrRd"
-BAR_STYLE = {"edgecolor": "white", "linewidth": 0.7}
-
-def draw_bar_chart(ax, categories, values, colours, label_format=None, horizontal=False):
-    if horizontal:
-        bars = ax.barh(categories, values, color=colours, **BAR_STYLE)
-    else:
-        bars = ax.bar(categories, values, color=colours, **BAR_STYLE)
-    if label_format:
-        ax.bar_label(bars, fmt=label_format, padding=3)
-    return bars
-
-def style_chart_axis(ax, title="", xlabel="", ylabel="", grid_axis="y"):
-    ax.set(title=title, xlabel=xlabel, ylabel=ylabel)
-    ax.grid(axis=grid_axis, color="#e6e6e6", linewidth=0.7)
-    ax.set_axisbelow(True)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.tick_params(axis="both", labelsize=9)
-    return ax
-```
-
-## Data loading and cleaning
-
-```{python}
-# Read the directory index once to find the snapshot filenames
-listing_index = urlopen(BASE_URL).read().decode("utf-8")
-
-listing_files = [
-    (
-        filename,
-        pd.to_datetime(
-            re.match(r"\d{4}-?\d{2}-?\d{2}", filename)
-            .group()
-            .replace("-", ""),
-            format="%Y%m%d",
-            errors="coerce",
-        ),
-    )
-    for filename in sorted(set(re.findall(
-        r"\d{4}-?\d{2}-?\d{2}-London-listings\.csv\.gz",
-        listing_index,
-    )))
-]
-
-# Select dates before downloading the CSVs so only the annual snapshots are read
-snapshot_files = pd.DataFrame(listing_files, columns=["filename", "data_date"])
-snapshot_files["year"] = snapshot_files["data_date"].dt.year
-snapshot_files = snapshot_files.loc[snapshot_files["year"].between(2022, 2026)]
-latest_dates = snapshot_files.groupby("year")["data_date"].transform("max")
-snapshot_files = snapshot_files.loc[snapshot_files["data_date"].eq(latest_dates)]
-
-listings_all = pd.concat(
-    [read_listings_file(row.filename, row.data_date) for row in snapshot_files.itertuples()],
-    ignore_index=True,
-)
-
-neighbourhoods = gpd.read_file(GEOJSON_URL)
-
-# Download zipped Inner and Outer London shapefile and align CRS with neighbourhoods
-try:
-    with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
-        inner_outer_boundaries = gpd.read_file(io.BytesIO(response.read()))
-    inner_outer_boundaries = inner_outer_boundaries.to_crs(neighbourhoods.crs)
-except (URLError, TimeoutError):
-    inner_outer_boundaries = None
-
-# Load the ODS housing stock workbook into memory using the ODF engine
-housing_workbook = pd.ExcelFile(
-    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
-    engine="odf",
-)
-```
-
-```{python}
-# Build the normalised lookup key set for Inner London boroughs
-inner_area_keys = set(
-    normalise_area(pd.Series(list(INNER_BOROUGHS))).dropna()
-)
-
-# Clean neighbourhood names and generate normalised matching keys
-neighbourhoods["borough"] = neighbourhoods["neighbourhood"].str.strip()
-neighbourhoods["area_key"] = normalise_area(
-    neighbourhoods["borough"]
-)
-
-# Merge neighbourhood polygons into borough-level boundaries by area_key
-borough_boundaries = (
-    neighbourhoods[["borough", "area_key", "geometry"]]
-    .dropna(subset=["area_key"])
-    .dissolve(
-        by="area_key",
-        aggfunc={"borough": "first"},
-    )
-    .reset_index()
-)
-
-# Collect all borough keys present in the boundary dataset
-london_area_keys = set(borough_boundaries["area_key"].dropna())
-
-# Use the London Plan inner list and the borough boundary coverage to define Outer London
-outer_area_keys = london_area_keys - inner_area_keys
-
-# Map each normalised borough key to its Inner or Outer London classification
-london_area_by_key = dict.fromkeys(inner_area_keys, "Inner London")
-
-london_area_by_key.update(dict.fromkeys(outer_area_keys, "Outer London"))
-
-# Assign the Inner and Outer London label to each borough boundary
-borough_boundaries["london_area"] = borough_boundaries["area_key"].map(
-    london_area_by_key
-)
-
-# Build fallback Inner/Outer boundaries from dissolved boroughs if the external download failed
-if inner_outer_boundaries is None:
-    inner_outer_boundaries = borough_boundaries.dissolve(by="london_area")
-
-# Match listings to the borough boundaries using the cleaned names
-listings_all["area_key"] = normalise_area(listings_all["borough"])
-
-# Combine Table 100 totals for the two comparison years.
-housing_stock = pd.concat(
-    [read_housing_stock(housing_workbook, year) for year in (2022, 2025)],
-    ignore_index=True,
-)
-
-# Keep one housing stock record per London borough and year
-housing_stock = housing_stock.loc[
-    housing_stock["area_key"].isin(london_area_keys)
-].drop_duplicates(["year", "area_key"])
-```
-
-## Figure outputs
-
-{{< pagebreak >}}
-
-## 1. Inside London's property landscape: Is Airbnb 'out of control'?
-
-The Opposition’s claim and proposal are simply an opportunistic move amidst the elections. It is easy to see through their political play, noting that several active calls for regulatory reform and frameworks have been in place or are underway in London –  
-
-* With the Deregulation Act 2015, Londoners can only short-let their home for up to 90 nights per calendar year, unless planning permission is obtained (Mayor of London, 2023a; Deregulation Act 2015, s.44).
-
-* Calls for short-term lets licensing scheme (Mayor of London, 2023b). 
-
-* Underpinned by the Levelling-up and Regeneration Act 2023, a mandatory national short-term registration scheme in England is expected to launch in 2027 (Department for Culture, Media and Sport, 2024). 
-
-This report investigates two main perspectives that could check against the Opposition’s assertion that Airbnb is ‘out of control’ in London –  
-
-* **Housing and social impact.** Many studies have shown that the rise in Airbnb has reduced available housing stock and consequently caused higher housing prices and rents (Barron et al., 2017; Todd et al., 2021). Spatially, geographical concentrations of Airbnb listings have also shown to create undesired impacts such as gentrification (Wachsmuth and Weisler, 2018) and racial discrimination (Cheng and Foley, 2018). 
-
-* **Regulatory governance.** There have been reports of short-term lets breaching reulations (Vickers, 2025).  Long-term housing supply and affordability issues may persist, and the economic benefits of such sharing economy will remain concentrated in the hands of few, while the consequences are borne by majority.
-
-### 1.1 State of affairs in London's Airbnb market and housing supply
-
-In the most recent 5 years between 2022 – 2026 ([Figure 1]{.underline}), the number of Airbnb listings in London rose from 69,351 to 96,651 in 2025 at its peak (up to a 39% increase), before declining 5% to 91,954. A significant increase occurred between 2022 – 2023, and new listings were largely concentrated in the inner London boroughs. More specifically,   
-
-* Westminster registered the largest increase of **'{python}f"{}"'** listings, contributing to **'{python}f"{}"'** of the total increase in listings.
-
-* Tower Hamlets, Kensington and Chelsea, Camden and Hackney also saw significant increases in Airbnb listings. 
-
-**This uneven spatial pattern of growth in Airbnb listings already indicates a point, that Airbnb is not necessarily “overtaking” London in the way that the Opposition has sweepingly claimed.**
-
-```{python}
-annual_snapshot_dates = (
-    snapshot_files[["year", "data_date"]].drop_duplicates().sort_values("year")
-)
-
-# Count unique listings per borough and snapshot year
-yearly_borough = (
-    listings_all.assign(year=listings_all["data_date"].dt.year)
-    .groupby(["year", "area_key"], as_index=False)
-    .agg(listings=("listing_id", "nunique"))
-)
-```
-
-```{python}
-# Compute class bin edges: 500-unit steps up to 2,000, then 1,000-unit steps above
-max_listings = int(yearly_borough["listings"].max())
-bin_size = 500 if max_listings < 2_000 else 1_000
-upper_edge = (max_listings // bin_size + 1) * bin_size
-listing_bins = list(range(0, min(upper_edge, 2_000) + 1, 500))
-listing_bins += list(range(3_000, upper_edge + 1, 1_000))
-
-# Use the Roboto font family for all figures to match the report style
-plt.rcParams.update({"font.family": "Roboto"})
-
-# Build a discrete colormap and boundary normaliser matching the listing bins
-listing_cmap = plt.get_cmap(LISTINGS_MAP_COLOUR, len(listing_bins) - 1)
-listing_norm = BoundaryNorm(listing_bins, listing_cmap.N)
-
-fig, axes = plt.subplots(2, 3, figsize=(13, 8), layout="constrained")
-axes = axes.ravel()
-
-# Plot a choropleth map for each annual snapshot
-for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
-    counts = yearly_borough.loc[
-        yearly_borough["year"].eq(snapshot.year), ["area_key", "listings"]
-    ]
-    map_data = borough_boundaries.merge(counts, on="area_key", how="left")
-    # A borough absent from this snapshot has zero recorded listings
-    map_data["listings"] = map_data["listings"].fillna(0)
-    plot_borough_choropleth(
-        ax, map_data, "listings", inner_outer_boundaries,
-        cmap=listing_cmap, norm=listing_norm,
-    )
-    total_listings = int(counts["listings"].sum())
-    ax.set_title(f"{snapshot.data_date:%Y}",
-    fontweight="bold",
-    fontsize=12,
-    pad=18)
-    ax.text(0.5,
-    1.01,
-    f"{total_listings:,} listings",
-    transform=ax.transAxes,
-    ha="center",
-    va="bottom",
-    fontsize=11)
-
-
-for ax in axes[len(annual_snapshot_dates):]:
-    ax.set_axis_off()
-colour_scale = plt.cm.ScalarMappable(norm=listing_norm, cmap=listing_cmap)
-tick_step = 500 if upper_edge <= 4_000 else 2_000
-colour_ticks = [edge for edge in listing_bins if edge % tick_step == 0]
-if colour_ticks[-1] != upper_edge:
-    colour_ticks.append(upper_edge)
-
-colourbar = fig.colorbar(
-    colour_scale, ax=axes.tolist(), orientation="horizontal",
-    ticks=colour_ticks, format="{x:,.0f}", spacing="proportional",
-    shrink=0.72, aspect=45, pad=0.045, drawedges=True,
-)
-colourbar.set_label("Number of Airbnb listings", fontsize=10, labelpad=7)
-colourbar.ax.tick_params(labelsize=9, length=3, width=0.6, color="0.4")
-colourbar.outline.set_visible(False)
-colourbar.dividers.set_color("white")
-colourbar.dividers.set_linewidth(0.5)
-fig.suptitle("Figure 1: Airbnb listings across London boroughs\nover the last 5 years (2022–2026)",
-fontfamily="Lora",
-fontsize=15,
-y=1.08)
-plt.show()
-```
-
-Turning over to London’s housing market, the growth in housing stock in the past 5 years has been relatively muted, registering a **'{python}f"{}"'** increase, from xx million to xx million. Comparing the growth in Airbnb listings and housing stock across the London boroughs ([Figure 2]{.underline}),  
-
-* Inner London boroughs exhibit higher growth in Airbnb listings compared to housing stock. 
-
-* xx areas saw the growth of Airbnb listings outstrip that of their housing supply, by up to **'{python}f"{}"'** times.
-
-```{python}
-# Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025
-listing_counts = yearly_borough.pivot(
-    index="area_key", columns="year", values="listings"
-).reindex(index=borough_boundaries["area_key"])
-listing_counts = listing_counts.fillna(0).reindex(columns=[2022, 2025])
-housing_counts = housing_stock.pivot(
-    index="area_key", columns="year", values="housing_stock"
-).reindex(columns=[2022, 2025])
-
-growth_comparison = borough_boundaries[["area_key", "borough", "london_area"]].copy()
-growth_comparison["Airbnb listings"] = growth_comparison["area_key"].map(
-    percentage_growth(listing_counts[2022], listing_counts[2025])
-)
-growth_comparison["Housing stock"] = growth_comparison["area_key"].map(
-    percentage_growth(housing_counts[2022], housing_counts[2025])
-)
-
-# Reshape the growth comparison DataFrame for plotting with seaborn
-growth_plot = growth_comparison.melt(
-    id_vars=["borough", "london_area"],
-    value_vars=["Airbnb listings", "Housing stock"],
-    var_name="measure",
-    value_name="growth_pct",
-)
-```
-
-```{python}
-fig, axes = plt.subplots(1, 2, figsize=(14, 9), sharex=True, layout="constrained")
-
-# Plot the growth comparison bar charts for Inner and Outer London boroughs
-for ax, london_area in zip(axes, ["Inner London", "Outer London"]):
-    area_data = growth_plot.loc[growth_plot["london_area"].eq(london_area)]
-    borough_order = growth_comparison.loc[
-        growth_comparison["london_area"].eq(london_area)
-    ].sort_values("Airbnb listings", ascending=False)["borough"]
-    sns.barplot(
-        data=area_data, x="growth_pct", y="borough", hue="measure",
-        order=borough_order, hue_order=["Airbnb listings", "Housing stock"],
-        palette=GROWTH_COLOURS, ax=ax,
-    )
-    ax.axvline(0, color="0.4", linewidth=0.8)
-    style_chart_axis(ax, title=london_area, xlabel="Growth (%)", ylabel="", grid_axis="x")
-    ax.get_legend().remove()
-
-handles, labels = axes[0].get_legend_handles_labels()
-fig.legend(handles, labels, loc="outside lower center", ncols=2, frameon=False)
-fig.suptitle("Figure 2:Airbnb listings and housing stock growth by borough, 2022–2025")
-plt.show()
-```
-
-Further examination of the Airbnb listings as a proportion of housing supply ([Figure 3]{.underline}) revealed that across all London boroughs, an average of **'{python}f"{}"'** of housing supply were listed on Airbnb. At a localised level, inner London boroughs of xx exhibited higher than average proportion of Airbnb listings compared to their respective housing supply, with up to 8% of housing supply listed on Airbnb.  
-
-```{python}
-# Use the latest 2026 listing snapshot
-latest_listings = yearly_borough.loc[
-    yearly_borough["year"].eq(2026),
-    ["area_key", "listings"],
-]
-
-# Compute the 2025 housing stock for each borough
-housing_2025 = housing_stock.loc[
-    housing_stock["year"].eq(2025),
-    ["area_key", "housing_stock"],
-]
-
-# Merge borough boundaries with the latest listings and 2025 housing stock, calculating the listings-to-housing ratio
-listing_stock_ratio = borough_boundaries.merge(
-    latest_listings,
-    on="area_key",
-    how="left",
-).merge(
-    housing_2025,
-    on="area_key",
-    how="left",
-)
-
-# Fill unlisted boroughs with zero only when the 2026 snapshot exists
-if 2026 in annual_snapshot_dates["year"].values:
-    listing_stock_ratio["listings"] = listing_stock_ratio["listings"].fillna(0)
-
-# Calculate the percentage of listings relative to housing stock, avoiding division by zero
-listing_stock_ratio["listings_pct_housing_stock"] = percentage_of(
-    listing_stock_ratio["listings"], listing_stock_ratio["housing_stock"]
-)
-
-# Sum listings and dwellings before calculating each area’s overall ratio
-listing_stock_summary = (
-    listing_stock_ratio.groupby("london_area", as_index=False)
-    .agg(
-        listings=("listings", "sum"),
-        housing_stock=("housing_stock", "sum"),
-    )
-)
-listing_stock_summary["listings_pct_housing_stock"] = percentage_of(
-    listing_stock_summary["listings"], listing_stock_summary["housing_stock"]
-)
-```
-
-```{python}
-ratio_column = "listings_pct_housing_stock"
-# Use Jenks class upper bounds to assign each borough its map colour
-ratio_breaks = jenks_breaks(listing_stock_ratio[ratio_column])
-fig, ax = plt.subplots(figsize=(10, 7), layout="constrained")
-if ratio_breaks:
-    listing_stock_ratio["ratio_class"] = pd.cut(
-        listing_stock_ratio[ratio_column], bins=[float("-inf")] + ratio_breaks,
-        labels=range(len(ratio_breaks)),
-    )
-
-    plot_borough_choropleth(
-        ax, listing_stock_ratio, "ratio_class", inner_outer_boundaries,
-        legend=True, legend_kwds={"title": "Listings as % of housing stock", "loc": "lower left"},
-        missing_kwds={"color": "#dddddd", "label": "No data"},
-    )
-    class_labels = [f"≤ {ratio_breaks[0]:.2f}%"]
-    class_labels += [
-        f"> {lower:.2f}% to {upper:.2f}%" for lower, upper in zip(ratio_breaks, ratio_breaks[1:])
-    ]
-    for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
-        legend_text.set_text(label)
-ax.set_title("Figure 3: Airbnb listings as a share of housing stock")
-plt.show()
-```
-
-```{python}
-fig, ax = plt.subplots(figsize=(7, 5), layout="constrained")
-
-draw_bar_chart(
-    ax,
-    listing_stock_summary["london_area"],
-    listing_stock_summary["listings_pct_housing_stock"],
-    colours=AREA_COLOURS,
-    label_format="%.2f%%",
-)
-style_chart_axis(
-    ax,
-    title="2026 listings / 2025 dwelling stock",
-    ylabel="Listings as % of dwellings",
-)
-plt.show()
-```
-
-
-
-## Question 2: host and listing analysis
-
-
-
-
-
+#### Question 2: host and listing analysis
 
 ```{python}
 # Use the snapshot with the newest date for listings, reviews and calendar data.
@@ -1059,7 +1078,7 @@ q2_listing_shares = 100 * q2_listing_counts / len(q2_listing_analysis)
 q2_total_listings = len(q2_listing_analysis)
 ```
 
-### Host groups and occupancy patterns
+#### Host groups and occupancy patterns
 
 Bars compare host counts and the share of listings held by each host group.
 
@@ -1227,7 +1246,7 @@ fig.suptitle("Occupancy, review activity and availability by host type", fontsiz
 plt.show()
 ```
 
-### Estimated annual revenue for hosts with more than two listings
+#### Estimated annual revenue for hosts with more than two listings
 
 Gross listing revenue is not personal income; the red line is the [ONS provisional 2026 London median full-time pay benchmark](https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/placeofresidencebylocalauthorityashetable8).
 
@@ -1273,7 +1292,9 @@ plt.show()
 
 
 
-### Professional-landlord proxy by borough
+### 2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal
+
+#### Professional-landlord proxy by borough
 
 Each borough is shaded by its qualifying entire-home listings as a share of all listings (host has at least two entire homes).
 
@@ -1308,7 +1329,7 @@ ax.set_title("Professional-landlord proxy by London borough", fontsize=16, pad=1
 plt.show()
 ```
 
-### Listings potentially affected by the proxy
+#### Listings potentially affected by the proxy
 
 Bars compare qualifying entire-home listings with all listings held by those hosts, each as a share of all unique listings.
 
@@ -1337,30 +1358,3 @@ ax.set(
 ax.set_xlim(0, max(impact_shares, default=0) * 1.4 + 1)
 plt.show()
 ```
-
-**Analysis of the relative growth of Airbnb listings as compared to housing supply across the London boroughs reinforces the point that the impact of Airbnb is localised. The Opposition’s claim is a projected and generalised one, when it is the localised impacts that truly matter.**
-
-### 1.2 Potential scale of regulatory contravention
-
-Around [X] entire-home listings indicate 90 or more nights let per year, but they cannot be counted as breaches until planning permission has been checked. They are concentrated in [named inner London boroughs]; in [X] areas, listings above the 90-night threshold account for approximately [X%–X%] of entire-home listings. 
-
-The scale of this issue may be larger than what can be currently estimated, as landlords are found to be creating multiple listings for their properties to get around the rules for short-lets (Benjamin and Lynn, 2025). 
-
-That said, concerns stemming from the regulatory perspective are focused on a specific sub-segment of the Airbnb market, entire homes. Further, the impact of regulatory contravention on the wider housing market must be further investigated and proven. Hence, for the Opposition to claim that Airbnb is ‘out of control’ from this perspective is once again a convenient but blunt one.   
-
-**On balance, the Mayor’s office should take a strategic approach towards the Opposition’s claim, by critically looking the specific areas of concern to formulate targeted interventions that support the sustainability of short-term lets in London.**  
-
-{{< pagebreak >}}
-
-## 2. A critical review: Where might greater 'control' indeed be required?
-
-The Opposition has set the tone that claiming back ‘control’ necessitates all 'professional landlords' being mandated to register their properties and pay increased council tax. This policy proposal has practical questions that are unanswered, and our analysis will break it down by examining –  
-
-* Who these ‘professional landlords’ are and how large this group is 
-
-* What the corresponding scale of impact might look like
-
-### 2.1 Defining 'professional landlords'
-
-
-### 2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal
