@@ -1,7 +1,9 @@
 ---
+date: last-modified
+#bibliography: bio.bib
+#csl: harvard-cite-them-right.csl
 title: Data Orbiter's Group Project
 author: "Data Orbiters"
-date: last-modified
 execute:
   echo: false
   freeze: true
@@ -66,7 +68,11 @@ Project Group Members:
 
 We would appreciate advice on - 
  
-**a. Reproducibility.** Whether the structure of the codes are clean, modular and efficient for others to follow through and build upon.
+**a. Reproducibility.**
+
+* Efficiencies of code for readability.
+
+* Effectiveness of embedding of codes within text chunks, and the extent to which it remains effective and productive for subsequent analysis with updated data and spatial assessment.
 
 {{< pagebreak >}}
 
@@ -74,18 +80,22 @@ We would appreciate advice on -
 
 ## Executive Summary
 
-The impact of Airbnb’s growth is not unique to London. Airbnb’s growth has prompted cities to introducing varying forms of regulation, as community groups and housing advocates look to mitigate it impact on housing availability and affordability (Ferreri and Sandal 2018; Wachsmuth et al 2018; The Guardian, 27 Sep 2023). Amidst the election and against the backdrop of long-standing housing issues in London, the story leak of the advisor to the Mayor would have garnered much public attention, much to the detriment of the public trust in the Mayor’s office. The Opposition’s claim and proposal is focused on the impact of Airbnb on the housing market and almost seem like the obvious solution.  
+London is not alone in grappling with Airbnb’s growth. Cities have introduced varying forms of regulation as community groups and housing advocates look to mitigate its impact on housing availability and affordability.  
 
-This report unpacks the underlying messages of the Opposition’s claim and proposal and puts forth recommendations to manage the impact of Airbnb’s growth. Crucially, the Mayor’s office should dissociate the circumstances of the story leak from the crux of the debate and focus on (i) providing public clarity on the facts surrounding Airbnb’s impact on London, and (ii) closely evaluating if the Opposition’s proposal truly address the underlying issues. 
+Amidst the election and against long-standing housing issues (Greater London Authority, 2026), the leaked story involving the Mayoral advisor risks weakening public trust. The Opposition has focused on the impact of Airbnb on the housing market and its proposals may look like the obvious fix.  
 
-The key findings and recommendations are as follows –  
+This report unpacks the underlying messages of the Opposition’s statement and proposals and recommends ways to manage the impact of Airbnb’s growth. The Mayor is advised to dissociate the story leak from the policy debate and focus on (i) providing the public clear facts about Airbnb’s impact, and (ii) evaluating if the Opposition’s proposals address the underlying issues.  
 
-* The growth of Airbnb and its impact is geographically concentrated in the inner London boroughs and form the targeted areas of concern. 
+Key findings and recommendations: 
 
-* A relatively large proportion of Londoners appear to contravene the regulatory framework for short-lets (90-day cap)   
+* Airbnb’s growth and impact is concentrated in inner London boroughs, which should form the focus of action.  
+* Many entire-home listings, predominantly by multi-listing hosts, appear to contravene the 90-night limit. 
+* Instead of blanket registration and increased council tax, measures should target commercial hosts and localised hotspots, protecting ordinary Londoners.  
+* Short-let policies should sit within the housing and social mobility agenda. 
+* The circumstances of the advisor’s letting activity should be investigated independently.     
 
 ```{python}
-# Import the libraries
+# 1. LIBRARIES
 import io
 import re
 from itertools import combinations
@@ -100,7 +110,8 @@ import seaborn as sns
 ```
 
 ```{python}
-# Public data sources used in the analysis
+# 2. PUBLIC DATA SOURCES 
+# used in the analysis
 BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
 
 GEOJSON_URL = BASE_URL + "London-neighbourhoods.geojson"
@@ -116,7 +127,7 @@ HOUSING_STOCK_URL = (
 ```
 
 ```{python}
-# Canonical set of Inner London boroughs
+# 3. SET OF CLEAN BOROUGH NAMES
 INNER_BOROUGHS = {
     "City of London",
     "Camden",
@@ -143,7 +154,8 @@ AREA_ALIASES = {
 ```
 
 ```{python}
-# Apply the same borough matching rules to all datasets
+# 4. DATA CLEANING FUNCTIONS
+# Function to apply same borough matching rules to all datasets
 def normalise_area(values):
     values = (
         values.astype("string")
@@ -161,26 +173,25 @@ def normalise_area(values):
 ```
 
 ```{python}
-# A non-positive total leaves the percentage undefined
+# Function to calculate percentage of a part relative to a total
 def percentage_of(part, total):
     return part / total.where(total > 0) * 100
 ```
 
 ```{python}
-# Plot a choropleth map of London boroughs
+# Function to plot choropleth map of London boroughs
 def plot_borough_choropleth(ax, data, column, outlines, cmap="YlOrRd", **plot_options):
     data.plot(
-        column=column, cmap=cmap, edgecolor="white", linewidth=0.4,
+        column=column, cmap=cmap, edgecolor="white", linewidth=0.5,
         ax=ax, **plot_options,
     )
-    outlines.boundary.plot(ax=ax, color="black", linewidth=1.5, zorder=3)
+    outlines.boundary.plot(ax=ax, color="black", linewidth=1.2, zorder=3)
     ax.set_axis_off()
 ```
 
-## Shared chart styling
-
 ```{python}
-# Reuse these colours and helpers so every figure follows the same visual style.
+# 5. CHARTING STYLES 
+# Reuse these colours and helpers so graphs follows the same visual style.
 CHART_COLOURS = {
     "blue": "#4c78a8",
     "blue_light": "#72a0c1",
@@ -235,28 +246,27 @@ def style_chart_axis(ax, title="", xlabel="", ylabel="", grid_axis="y"):
     return ax
 ```
 
-## Figure outputs
 
 {{< pagebreak >}}
 
 ## 1. Inside London's property landscape: Is Airbnb 'out of control'?
 
-The Opposition’s claim and proposal are simply an opportunistic move amidst the elections. It is easy to see through their political play, noting that several active calls for regulatory reform and frameworks have been in place or are underway in London –  
+Regulations are already in place or underway –
 
-* With the Deregulation Act 2015, Londoners can only short-let their home for up to 90 nights per calendar year, unless planning permission is obtained (Mayor of London, 2023a; Deregulation Act 2015, s.44).
+* **90-night limit**. Londoners may short-let their home for up to 90 nights per calendar year, unless planning permission is obtained (Mayor of London, 2023a; Deregulation Act 2015, s.44).  
 
-* Calls for short-term lets licensing scheme (Mayor of London, 2023b). 
+* **Licensing**. The Mayor has called for a licensing scheme for short-term lets (Mayor of London, 2023b). 
 
-* Underpinned by the Levelling-up and Regeneration Act 2023, a mandatory national short-term registration scheme in England is expected to launch in 2027 (Department for Culture, Media and Sport, 2024). 
+* **National registration**. A mandatory national short-let registration scheme in England is expected to launch in 2027 (Department for Culture, Media and Sport, 2024).  
 
-This report investigates two main perspectives that could check against the Opposition’s assertion that Airbnb is ‘out of control’ in London –  
+To investigate the Opposition’s assertion, this report examines two dimensions –  
 
-* **Housing and social impact.** Many studies have shown that the rise in Airbnb has reduced available housing stock and consequently caused higher housing prices and rents (Barron et al., 2017; Todd et al., 2021). Spatially, geographical concentrations of Airbnb listings have also shown to create undesired impacts such as gentrification (Wachsmuth and Weisler, 2018) and racial discrimination (Cheng and Foley, 2018). 
-
-* **Regulatory governance.** There have been reports of short-term lets breaching reulations (Vickers, 2025).  Long-term housing supply and affordability issues may persist, and the economic benefits of such sharing economy will remain concentrated in the hands of few, while the consequences are borne by majority.
+* **Housing and social impact**. Airbnb’s growth has been found to reduce long-term housing stock and increase housing prices and rents (Barron et al., 2017; Todd et al., 2021). Geographically, concentrations of Airbnb listings have created undesired impacts such as gentrification (Wachsmuth and Weisler, 2018) and racial discrimination (Cheng and Foley, 2018).
+* **Regulatory governance**. Short-term lets are breaching regulations (Vickers, 2025).  Left alone, housing pressures may persist, with benefits accruing to few while the wider community bears the costs. 
 
 ```{python}
-# Count each listing ID at most once per snapshot
+# DEFFINE FUNCTIONS TO USE ON Q1
+# Function to count each listing ID at most once per snapshot
 def read_listings_file(filename, data_date):
     listings = pd.read_csv(
         BASE_URL + filename,
@@ -267,7 +277,7 @@ def read_listings_file(filename, data_date):
     return listings.dropna(subset=["listing_id"]).drop_duplicates("listing_id")
 
 
-# Extract borough dwelling totals from one Table 100 worksheet
+# Function to extract borough dwelling totals from HOUSING STOCK dataset
 def read_housing_stock(workbook, year):
     raw = pd.read_excel(
         workbook,
@@ -275,7 +285,7 @@ def read_housing_stock(workbook, year):
         header=None,
     )
 
-    # Table 100 includes introductory rows before the Area and Total headers
+    # HOUSING STOCK dataset (Table 100 excel spreadsheet) includes introductory rows before the Area and Total headers
     labels = raw.apply(lambda column: column.astype("string").str.strip().str.casefold())
     header_rows = labels.eq("area").any(axis=1) & labels.eq("total").any(axis=1)
     header_row = labels.index[header_rows][0]
@@ -296,12 +306,13 @@ def read_housing_stock(workbook, year):
 ```
 
 ```{python}
-# Growth is undefined when the starting value is zero or missing
+# Function to calculate percentage growth
 def percentage_growth(start, end):
     return (end / start.where(start > 0) - 1) * 100
 ```
 
 ```{python}
+# Function to classify (identify Jenks natural breaks for a series of values)
 def jenks_breaks(values, max_classes=5):
     # Return the upper boundary of each class
     ordered_values = sorted(values.dropna())
@@ -332,10 +343,11 @@ def jenks_breaks(values, max_classes=5):
     return [ordered_values[index - 1] for index in best_splits] + [ordered_values[-1]]
 ```
 
-### Data loading and cleaning
-
 ```{python}
-# Read the directory index once to find the snapshot filenames
+# DATA LOADING AND CLEANING 
+
+# Load AIRBNB LISTINGS dataset
+## Read the directory index once to find the snapshot filenames
 listing_index = urlopen(BASE_URL).read().decode("utf-8")
 
 listing_files = [
@@ -355,7 +367,7 @@ listing_files = [
     )))
 ]
 
-# Select dates before downloading the CSVs so only the annual snapshots are read
+## Select dates before downloading the CSVs so only the annual snapshots are read
 snapshot_files = pd.DataFrame(listing_files, columns=["filename", "data_date"])
 snapshot_files["year"] = snapshot_files["data_date"].dt.year
 snapshot_files = snapshot_files.loc[snapshot_files["year"].between(2022, 2026)]
@@ -367,9 +379,24 @@ listings_all = pd.concat(
     ignore_index=True,
 )
 
+# Load the HOUSING STOCK dataset 
+## using the ODF engine
+housing_workbook = pd.ExcelFile(
+    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
+    engine="odf",
+)
+```
+
+```{python}
+# BOUNDARIES GEOMETRY
+
+# Load neighbourhood/borough polygons from GEOJSON file
 neighbourhoods = gpd.read_file(GEOJSON_URL)
 
-# Download zipped Inner and Outer London shapefile and align CRS with neighbourhoods
+# Load Inner and Outer London boundaries
+# Download zipped Inner and Outer London shapefile and 
+# align CRS with neighbourhoods
+
 try:
     with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
         london_boundaries = gpd.read_file(io.BytesIO(response.read()))
@@ -378,14 +405,11 @@ try:
 except (URLError, TimeoutError):
     inner_london_outline = None
 
-# Load the ODS housing stock workbook into memory using the ODF engine
-housing_workbook = pd.ExcelFile(
-    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
-    engine="odf",
-)
 ```
 
 ```{python}
+# CREATE KEYS TO GET INNER AND OUTER LONDON BOROUGHS
+
 # Build the normalised lookup key set for Inner London boroughs
 inner_area_keys = set(
     normalise_area(pd.Series(list(INNER_BOROUGHS))).dropna()
@@ -428,15 +452,16 @@ borough_boundaries["london_area"] = borough_boundaries["area_key"].map(
 if inner_london_outline is None:
     inner_boroughs = borough_boundaries.loc[borough_boundaries["london_area"].eq("Inner London")]
     inner_london_outline = inner_boroughs.dissolve()
+```
 
+```{python}
 # Match listings to the borough boundaries using the cleaned names
 listings_all["area_key"] = normalise_area(listings_all["borough"])
 
 # Combine Table 100 totals for the two comparison years.
 housing_stock = pd.concat(
     [read_housing_stock(housing_workbook, year) for year in (2022, 2025)],
-    ignore_index=True,
-)
+    ignore_index=True,)
 
 # Keep one housing stock record per London borough and year
 housing_stock = housing_stock.loc[
@@ -446,25 +471,20 @@ housing_stock = housing_stock.loc[
 
 ### 1.1 State of affairs in London's Airbnb market and housing supply
 
-In the most recent 5 years between 2022 – 2026 ([Figure 1]{.underline}), the number of Airbnb listings in London rose from 69,351 to 96,651 in 2025 at its peak (up to a 39% increase), before declining 5% to 91,954. A significant increase occurred between 2022 – 2023, and new listings were largely concentrated in the inner London boroughs. More specifically,   
+Over the past five years, Airbnb listings rose from 69,351 to a peak of 96,651 in 2025 (a **'{python}f"{}"'**% increase), before declining **'{python}f"{}"'**% to 91,954 in 2026 [Figure 1]{.underline}. Growth peaked between 2022 – 2023, with new listings concentrated in inner London boroughs. Specifically,   
 
-* Westminster registered the largest increase of **'{python}f"{}"'** listings, contributing to **'{python}f"{}"'** of the total increase in listings.
-
-* Tower Hamlets, Kensington and Chelsea, Camden and Hackney also saw significant increases in Airbnb listings. 
-
-**This uneven spatial pattern of growth in Airbnb listings already indicates a point, that Airbnb is not necessarily “overtaking” London in the way that the Opposition has sweepingly claimed.**
+* Westminster registered the largest increase of **'{python}f"{}"'** listings, contributing to **'{python}f"{}"'**% of the total increase,
+* Tower Hamlets, Kensington and Chelsea, Camden and Hackney also saw significant increases. 
 
 ```{python}
 annual_snapshot_dates = (
-    snapshot_files[["year", "data_date"]].drop_duplicates().sort_values("year")
-)
+    snapshot_files[["year", "data_date"]].drop_duplicates().sort_values("year"))
 
 # Count unique listings per borough and snapshot year
 yearly_borough = (
     listings_all.assign(year=listings_all["data_date"].dt.year)
     .groupby(["year", "area_key"], as_index=False)
-    .agg(listings=("listing_id", "nunique"))
-)
+    .agg(listings=("listing_id", "nunique")))
 ```
 
 ```{python}
@@ -526,15 +546,21 @@ colourbar.ax.tick_params(labelsize=CHART_FONT_SIZE, length=3, width=0.6, color="
 colourbar.outline.set_visible(False)
 colourbar.dividers.set_color("white")
 colourbar.dividers.set_linewidth(0.5)
-fig.suptitle("Figure 1: Airbnb listings across London boroughs\nover the last 5 years (2022–2026)",
+fig.suptitle("Figure 1: Increase in Airbnb listings across London boroughs\nbetween 2022 and 2026",
 fontsize=CHART_FONT_SIZE,
 y=1.08)
 plt.show()
 ```
 
-Turning over to London’s housing market, the growth in housing stock in the past 5 years has been relatively muted, registering a **'{python}f"{}"'** increase, from xx million to xx million. [Figure 2]{.underline} shows how many times faster Airbnb listings grew than the housing stock in each borough from 2022 to 2025. A value of 1× indicates equal growth, and a negative value indicates that Airbnb listings declined while housing stock grew. The chart includes boroughs with a calculable listing growth rate and positive housing stock growth.
+Housing stock grew modestly over the same period, by **'{python}f"{}"'** from xx million to xx million. Comparing the growth between listings and housing stock [(Figure 2)]{.underline}.
+
+* Inner London boroughs saw listings grow faster than housing stock. 
+* xx areas saw the growth of Airbnb listings outstrip housing growth by up to **'{python}f"{}"'** times. 
+* As of 2026, Airbnb listings were equivalent to **'{python}f"{}"'** of housing stock in inner London boroughs, against **'{python}f"{}"'** in outer London boroughs. 
 
 ```{python}
+# FIGURE 2: Growth of Airbnb listings compared to housing stock between 2022 and 2025
+
 # Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025
 listing_counts = yearly_borough.pivot(
     index="area_key", columns="year", values="listings"
@@ -583,16 +609,17 @@ ax.axhline(0, color=plt.rcParams["axes.edgecolor"], linewidth=plt.rcParams["axes
 ax.yaxis.set_major_formatter("{x:g}×")
 style_chart_axis(
     ax,
-    title="Figure 2. Ratio of Airbnb Listing Growth to Housing Stock Growth by London Borough, 2022–2025",
-    ylabel="Airbnb listing growth ÷ housing stock growth",
+    title="Figure 2. Growth of Airbnb Listing compared to Housing Stock between 2022 and 2025",
+    ylabel="Ratio of Airbnb listing growth to housing stock growth",
 )
 ax.legend(frameon=False)
 plt.show()
 ```
 
-Further examination of the Airbnb listings as a proportion of housing supply ([Figure 3]{.underline}) revealed that across all London boroughs, an average of **'{python}f"{}"'** of housing supply were listed on Airbnb. At a localised level, inner London boroughs of xx exhibited higher than average proportion of Airbnb listings compared to their respective housing supply, with up to 8% of housing supply listed on Airbnb.  
+On average, **'{python}f"{}"'** of each borough’s housing supply is listed on Airbnb. Several inner London boroughs exhibited higher than average proportion of Airbnb listings compared to their housing supply, with up to **'{python}f"{}"'** of housing supply listed on Airbnb [(Figure 3)]{.underline}.  
 
 ```{python}
+# FIGURE 3: Airbnb listings as a share of housing stock
 # Use the latest 2026 listing snapshot
 latest_listings = yearly_borough.loc[
     yearly_borough["year"].eq(2026),
@@ -640,6 +667,7 @@ listing_stock_summary["listings_pct_housing_stock"] = percentage_of(
 
 ```{python}
 ratio_column = "listings_pct_housing_stock"
+
 # Use Jenks class upper bounds to assign each borough its map colour
 ratio_breaks = jenks_breaks(listing_stock_ratio[ratio_column])
 fig, ax = plt.subplots(figsize=(10, 7), layout="constrained")
@@ -660,21 +688,23 @@ if ratio_breaks:
     ]
     for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
         legend_text.set_text(label)
-ax.set_title("Figure 3: Airbnb listings as a share of housing stock")
+ax.set_title("Figure 3: Airbnb listings as a proportion of housing stock")
 plt.show()
 ```
 
-**Analysis of the relative growth of Airbnb listings as compared to housing supply across the London boroughs reinforces the point that the impact of Airbnb is localised. The Opposition’s claim is a projected and generalised one, when it is the localised impacts that truly matter.**
+
+**Listings have grown unevenly across London, producing localised effects. The Opposition’s claim that Airbnb is “overtaking” London is too broad. Policy should prioritise areas where listings are growing faster than new housing.**
 
 ### 1.2 Potential scale of regulatory contravention
 
-Around [X] entire-home listings indicate 90 or more nights let per year, but they cannot be counted as breaches until planning permission has been checked. They are concentrated in [named inner London boroughs]; in [X] areas, listings above the 90-night threshold account for approximately [X%–X%] of entire-home listings. 
+Approximately **'{python}f"{}"'** entire-home listings, or **'{python}f"{}"'**% of entire-home listings, were let for > 90 nights a year, and concentrated in **[named inner London boroughs]**. Further, landlords are found to be creating multiple listings for their properties to get around the rules for short-lets (Benjamin and Lynn, 2025).  
 
-The scale of this issue may be larger than what can be currently estimated, as landlords are found to be creating multiple listings for their properties to get around the rules for short-lets (Benjamin and Lynn, 2025). 
+However, additional work is required to untangle the complexities of regulatory contravention –  
+ 
+* **Cross-examine records of planning permissions.** To ascertain the numbers of homes and hosts involved, and avoid potential overstating breaches which could fuel the Opposition’s claim. 
+* **Align how regulatory compliance is measured.** The listing-based approach by Airbnb could potentially underestimate the scale of breaches defined by the regulation which applies per property.    
 
-That said, concerns stemming from the regulatory perspective are focused on a specific sub-segment of the Airbnb market, entire homes. Further, the impact of regulatory contravention on the wider housing market must be further investigated and proven. Hence, for the Opposition to claim that Airbnb is ‘out of control’ from this perspective is once again a convenient but blunt one.   
-
-**On balance, the Mayor’s office should take a strategic approach towards the Opposition’s claim, by critically looking the specific areas of concern to formulate targeted interventions that support the sustainability of short-term lets in London.**  
+**The Mayor should remain cautious about quantifying breaches, but could leverage this  preliminary evidence to propose policy improvements.**  
 
 {{< pagebreak >}}
 
@@ -803,8 +833,11 @@ def build_q2_host_profiles(source_listings):
     )
 
     # Company-like status is a visible proxy based on name wording or a large portfolio.
-    host_profiles["company_name_match"] = host_profiles["host_name_key"].str.contains(
-        Q2_COMPANY_NAME_PATTERN, regex=True, na=False
+    host_profiles["company_name_match"] = (
+        host_profiles["host_name_key"]
+        .str.contains(Q2_COMPANY_NAME_PATTERN, regex=True, na=False)
+        .fillna(False)
+        .astype(bool)
     )
     host_profiles["large_portfolio"] = host_profiles["host_listing_count"].ge(
         Q2_COMPANY_LARGE_PORTFOLIO_MIN
