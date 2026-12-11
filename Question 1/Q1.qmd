@@ -1530,3 +1530,66 @@ ax.set(
 ax.set_xlim(0, max(impact_shares, default=0) * 1.4 + 1)
 plt.show()
 ```
+
+
+## Question 3
+```{python}
+# FIGURE 7: Calendar availability by host archetype
+# Use entire-home listings and the observed calendar availability rate.
+q3_figure7_data = q2_listing_analysis.loc[
+    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+    & q2_listing_analysis["is_entire_home_listing"]
+].dropna(subset=["calendar_available_pct"]).copy()
+
+fig, ax = plt.subplots(figsize=(12, 6), layout="constrained")
+sns.boxplot(
+    data=q3_figure7_data,
+    x="host_archetype",
+    y="calendar_available_pct",
+    order=q2_archetype_order,
+    showfliers=False,
+    color=CHART_COLOURS["box"],
+    ax=ax,
+)
+ax.axhline(
+    100 * 140 / 365,
+    color=CHART_COLOURS["red"],
+    linestyle="--",
+    linewidth=1.5,
+    label="140-night threshold (annualised)",
+)
+ax.set_xticks(
+    range(len(q2_display_labels)),
+    labels=q2_display_labels,
+    rotation=0,
+    ha="center",
+)
+ax.set_ylim(0, 100)
+style_chart_axis(
+    ax,
+    title="Figure 7. Calendar availability by host archetype",
+    xlabel="Host archetype",
+    ylabel="Available days (%)",
+)
+ax.legend(frameon=False)
+plt.show()
+
+# Estimate the share of assessable above-P90 hosts with a listing meeting both nights thresholds.
+q3_assessable_listings = q3_figure7_data.loc[
+    q3_figure7_data["host_archetype"].isin(q2_archetype_order[1:])
+    & q3_figure7_data["estimated_occupancy_l365d"].notna()
+].copy()
+q3_qualifying_listing_mask = (
+    q3_assessable_listings["calendar_available_pct"].ge(100 * 140 / 365)
+    & q3_assessable_listings["estimated_occupancy_l365d"].ge(70)
+)
+q3_assessable_host_count = q3_assessable_listings["host_id"].nunique()
+q3_qualifying_host_count = q3_assessable_listings.loc[
+    q3_qualifying_listing_mask, "host_id"
+].nunique()
+if q3_assessable_host_count:
+    q3_qualifying_host_share = 100 * q3_qualifying_host_count / q3_assessable_host_count
+    print(f"Potentially qualifying above-P90 host accounts: {q3_qualifying_host_share:.1f}%")
+else:
+    print("Potentially qualifying above-P90 host accounts: N/A")
+```
