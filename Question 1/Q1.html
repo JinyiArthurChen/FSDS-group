@@ -185,7 +185,7 @@ ul.task-list li input[type="checkbox"] {
 <li><p>Tower Hamlets, Kensington and Chelsea, Camden and Hackney also saw significant increases in Airbnb listings.</p></li>
 </ul>
 <p><strong>This uneven spatial pattern of growth in Airbnb listings already indicates a point, that Airbnb is not necessarily “overtaking” London in the way that the Opposition has sweepingly claimed.</strong></p>
-<div id="2285fee4" class="cell" data-execution_count="14">
+<div id="9bd0755c" class="cell" data-execution_count="14">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -195,7 +195,7 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 <p>Turning over to London’s housing market, the growth in housing stock in the past 5 years has been relatively muted, registering a <strong>‘{python}f”{}“’</strong> increase, from xx million to xx million. <u>Figure 2</u> shows how many times faster Airbnb listings grew than the housing stock in each borough from 2022 to 2025. A value of 1× indicates equal growth, and a negative value indicates that Airbnb listings declined while housing stock grew. The chart includes boroughs with a calculable listing growth rate and positive housing stock growth.</p>
-<div id="da322a70" class="cell" data-execution_count="16">
+<div id="cce75646" class="cell" data-execution_count="16">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -205,7 +205,7 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 <p>Further examination of the Airbnb listings as a proportion of housing supply (<u>Figure 3</u>) revealed that across all London boroughs, an average of <strong>‘{python}f”{}“’</strong> of housing supply were listed on Airbnb. At a localised level, inner London boroughs of xx exhibited higher than average proportion of Airbnb listings compared to their respective housing supply, with up to 8% of housing supply listed on Airbnb.</p>
-<div id="f874bf01" class="cell" data-execution_count="18">
+<div id="ebb27e5b" class="cell" data-execution_count="18">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -232,15 +232,33 @@ ul.task-list li input[type="checkbox"] {
 <li><p>Who these ‘professional landlords’ are and how large this group is</p></li>
 <li><p>What the corresponding scale of impact might look like</p></li>
 </ul>
-<section id="defining-professional-landlords" class="level3">
-<h3 class="anchored" data-anchor-id="defining-professional-landlords">2.1 Defining ‘professional landlords’</h3>
+<section id="operationalising-professional-landlords" class="level3">
+<h3 class="anchored" data-anchor-id="operationalising-professional-landlords">2.1 Operationalising ‘professional landlords’</h3>
+<p>Airbnb host IDs identify platform accounts, not verified property owners or legal business entities. The analysis therefore uses transparent host-account proxies rather than claiming to identify professional landlords definitively. The primary portfolio-scale proxy is an account with a listing count above the observed P90 cutoff; P95 and P99 cutoffs provide stricter, data-derived sensitivity checks. These percentile levels are reference points, while the corresponding listing-count cutoffs are calculated from the selected snapshot rather than fixed in advance. Entire-home listings are measured separately because portfolio size and housing-use impact are distinct characteristics.</p>
+<p>Host-level mean, median, quartiles and upper percentiles describe the distribution and its long tail. Integer cutoffs use the higher observed quantile; ties can make the share above a cutoff differ from the nominal 10%, 5% or 1%, and identical cutoffs can leave an intermediate band empty. These statistics inform the policy discussion but do not, by themselves, establish legal landlord status.</p>
 <section id="question-2-host-and-listing-analysis" class="level4">
 <h4 class="anchored" data-anchor-id="question-2-host-and-listing-analysis">Question 2: host and listing analysis</h4>
+<div id="68009c74" class="cell" data-execution_count="21">
+<div class="cell-output cell-output-stdout">
+<pre><code>Q2 snapshot date: 2026-09-17
+Listing data quality:
+ source_rows  missing_listing_id_rows  duplicate_listing_ids  repeated_listing_rows_removed  conflicting_host_ids  conflicting_room_types  conflicting_boroughs  unique_listings_kept  listings_without_known_host  host_id_coverage_pct
+       91954                        0                      0                              0                     0                       0                     0                 91954                            0                 100.0
+Host listing-count distribution:
+ known_host_accounts  mean_listings_per_host  median  q1  q3  iqr  p90  p95  p99  maximum  single_listing_hosts_pct  mean_to_median_ratio
+               51348                  1.7908       1   1   1    0    2    4   14      501                 79.777207                1.7908
+Portfolio threshold sensitivity:
+percentile_cutoff  cutoff_listing_count  hosts_at_or_above_cutoff  hosts_above_cutoff  share_of_known_hosts_above_cutoff_pct  listings_above_cutoff  share_of_known_host_listings_above_cutoff_pct  entire_home_listings_above_cutoff
+              P90                     2                     10384                4939                               9.618680                  40100                                      43.608761                              28642
+              P95                     4                      3127                2245                               4.372127                  31136                                      33.860408                              23856
+              P99                    14                       564                 510                               0.993223                  18147                                      19.734867                              15277</code></pre>
+</div>
+</div>
 </section>
 <section id="host-groups-and-occupancy-patterns" class="level4">
 <h4 class="anchored" data-anchor-id="host-groups-and-occupancy-patterns">Host groups and occupancy patterns</h4>
 <p>Bars compare host counts and the share of listings held by each host group.</p>
-<div id="d82df667" class="cell" data-execution_count="22">
+<div id="71347632" class="cell" data-execution_count="22">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -250,7 +268,7 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 <p>Estimated occupied nights, reviews and available calendar dates are shown separately; the latter two are not bookings.</p>
-<div id="35d60ee0" class="cell" data-execution_count="23">
+<div id="ef846b9b" class="cell" data-execution_count="23">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -260,10 +278,10 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 </section>
-<section id="estimated-annual-revenue-for-hosts-with-more-than-two-listings" class="level4">
-<h4 class="anchored" data-anchor-id="estimated-annual-revenue-for-hosts-with-more-than-two-listings">Estimated annual revenue for hosts with more than two listings</h4>
+<section id="estimated-annual-revenue-for-hosts-above-the-p90-listing-count-cutoff" class="level4">
+<h4 class="anchored" data-anchor-id="estimated-annual-revenue-for-hosts-above-the-p90-listing-count-cutoff">Estimated annual revenue for hosts above the P90 listing-count cutoff</h4>
 <p>Gross listing revenue is not personal income; the red line is the <a href="https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/placeofresidencebylocalauthorityashetable8">ONS provisional 2026 London median full-time pay benchmark</a>.</p>
-<div id="b36b1f2c" class="cell" data-execution_count="24">
+<div id="a05b50e8" class="cell" data-execution_count="24">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -276,10 +294,10 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="sizing-up-the-scale-of-properties-that-could-be-impacted-by-the-oppositions-proposal" class="level3">
 <h3 class="anchored" data-anchor-id="sizing-up-the-scale-of-properties-that-could-be-impacted-by-the-oppositions-proposal">2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal</h3>
-<section id="professional-landlord-proxy-by-borough" class="level4">
-<h4 class="anchored" data-anchor-id="professional-landlord-proxy-by-borough">Professional-landlord proxy by borough</h4>
-<p>Each borough is shaded by its qualifying entire-home listings as a share of all listings (host has at least two entire homes).</p>
-<div id="85bf43a6" class="cell" data-execution_count="25">
+<section id="hosts-above-the-p90-listing-count-cutoff-by-borough" class="level4">
+<h4 class="anchored" data-anchor-id="hosts-above-the-p90-listing-count-cutoff-by-borough">Hosts above the P90 listing-count cutoff by borough</h4>
+<p>Each borough is shaded by entire-home listings held by accounts above the observed P90 listing-count cutoff, as a share of all unique listings.</p>
+<div id="17dd331a" class="cell" data-execution_count="25">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -289,14 +307,14 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 </section>
-<section id="listings-potentially-affected-by-the-proxy" class="level4">
-<h4 class="anchored" data-anchor-id="listings-potentially-affected-by-the-proxy">Listings potentially affected by the proxy</h4>
-<p>Bars compare qualifying entire-home listings with all listings held by those hosts, each as a share of all unique listings.</p>
-<div id="61741ebb" class="cell" data-execution_count="26">
+<section id="listings-associated-with-hosts-above-the-p90-cutoff" class="level4">
+<h4 class="anchored" data-anchor-id="listings-associated-with-hosts-above-the-p90-cutoff">Listings associated with hosts above the P90 cutoff</h4>
+<p>Bars compare entire-home listings held by hosts above the P90 listing-count cutoff with all listings held by those hosts.</p>
+<div id="a53e76eb" class="cell" data-execution_count="26">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Q1_files/figure-html/cell-27-output-1.png" width="1067" height="587" class="figure-img"></p>
+<p><img src="Q1_files/figure-html/cell-27-output-1.png" width="1068" height="587" class="figure-img"></p>
 </figure>
 </div>
 </div>
