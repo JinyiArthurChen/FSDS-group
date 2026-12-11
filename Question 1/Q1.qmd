@@ -1111,6 +1111,26 @@ q2_p99_cutoff = int(q2_cutoffs.loc[0.99])
 #### Question 2: host and listing analysis
 
 ```{python}
+# Count listings per host, then keep hosts that appear at least 14 times.
+from IPython.display import display
+
+q2_host_listing_counts = (
+    q2_source_listings["host_id"]
+    .dropna()
+    .value_counts()
+    .rename_axis("host_id")
+    .reset_index(name="listing_count")
+    .query("listing_count >= 14")
+    .sort_values(["listing_count", "host_id"], ascending=[True, True])
+    .reset_index(drop=True)
+)
+
+pd.set_option("display.max_rows", None)
+display(q2_host_listing_counts)
+
+```
+
+```{python}
 # Find the per-host listing-count column.
 # First try common column names, then search for a numeric column
 # whose name contains both "listing" and "count".
