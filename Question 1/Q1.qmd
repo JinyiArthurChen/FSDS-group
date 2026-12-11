@@ -308,7 +308,7 @@ def read_housing_stock(workbook, year):
 ```{python}
 # Function to calculate percentage growth
 def percentage_growth(start, end):
-    return (end / start.where(start > 0) - 1) * 100
+    return ((end - start) / start.where(start > 0)) * 100
 ```
 
 ```{python}
@@ -561,7 +561,7 @@ Housing stock grew modestly over the same period, by **'{python}f"{}"'** from xx
 ```{python}
 # FIGURE 2: Growth of Airbnb listings compared to housing stock between 2022 and 2025
 
-# Compute the percentage growth in Airbnb listings and housing stock for each borough from 2022 to 2025
+# Calculate each borough's percentage growth from 2022 to 2025.
 listing_counts = yearly_borough.pivot(
     index="area_key", columns="year", values="listings"
 ).reindex(index=borough_boundaries["area_key"])
@@ -609,7 +609,7 @@ ax.axhline(0, color=plt.rcParams["axes.edgecolor"], linewidth=plt.rcParams["axes
 ax.yaxis.set_major_formatter("{x:g}×")
 style_chart_axis(
     ax,
-    title="Figure 2. Growth of Airbnb Listing compared to Housing Stock between 2022 and 2025",
+    title="Figure 2. Airbnb listing growth relative to housing-stock growth, 2022 to 2025",
     ylabel="Ratio of Airbnb listing growth to housing stock growth",
 )
 ax.legend(frameon=False)
