@@ -877,16 +877,10 @@ def build_q2_host_profiles(source_listings):
         )
     )
 
-    # Company-like status is a visible proxy based on name wording or a large portfolio.
-    host_profiles["company_name_match"] = host_profiles["host_name_key"].str.contains(
-        Q2_COMPANY_NAME_PATTERN, regex=True, na=False
-    )
-    host_profiles["large_portfolio"] = host_profiles["host_listing_count"].ge(
-        Q2_COMPANY_LARGE_PORTFOLIO_MIN
-    )
-    host_profiles["company_like_proxy"] = (
-        host_profiles["company_name_match"] | host_profiles["large_portfolio"]
-    )
+    host_listing_counts = host_profiles["host_listing_count"]
+    cutoffs = q2_host_listing_count_cutoffs(host_profiles)
+    host_profiles["above_p90_host_proxy"] = host_listing_counts.gt(cutoffs.loc[0.90])
+    host_profiles["above_p99_host_proxy"] = host_listing_counts.gt(cutoffs.loc[0.99])
     host_profiles["host_archetype"] = np.select(
         [
             host_listing_counts.le(cutoffs.loc[0.90]),
