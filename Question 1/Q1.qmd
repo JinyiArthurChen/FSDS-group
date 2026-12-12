@@ -698,12 +698,12 @@ Q2_SOURCE_COLUMNS = [
     "id", "host_id",
     "neighbourhood_cleansed", "room_type",
     "estimated_occupancy_l365d", "estimated_revenue_l365d",
-    "reviews_l365d", "availability_365",
+    "reviews_l365d", "number_of_reviews_ltm", "availability_365",
 ]
 # Convert numeric measures; text that cannot be read as a number becomes missing.
 Q2_NUMERIC_COLUMNS = [
     "estimated_occupancy_l365d", "estimated_revenue_l365d",
-    "reviews_l365d", "availability_365",
+    "reviews_l365d", "number_of_reviews_ltm", "availability_365",
 ]
 # Read one Inside Airbnb snapshot while preserving identifiers as text.
 def read_q2_listings_file(filename, data_date):
@@ -734,6 +734,11 @@ def read_q2_listings_file(filename, data_date):
     # Convert occupancy and revenue to numbers; unparseable values are left blank.
     for column in Q2_NUMERIC_COLUMNS:
         q2[column] = pd.to_numeric(q2[column], errors="coerce")
+
+    # Fall back to Inside Airbnb's standard last-twelve-month review field.
+    q2["reviews_l365d"] = q2["reviews_l365d"].fillna(
+        q2["number_of_reviews_ltm"]
+    )
     q2["calendar_available_pct"] = percentage_of(
         q2["availability_365"], pd.Series(365, index=q2.index)
     )
@@ -1482,7 +1487,7 @@ q2_large_revenue = pd.to_numeric(
 ).dropna()
 q2_large_revenue = q2_large_revenue.loc[q2_large_revenue.gt(0)]
 
-fig, ax = plt.subplots(figsize=(12, 4.5), layout="constrained")
+fig, ax = plt.subplots(figsize=(10.5, 4.5), layout="constrained")
 if not q2_large_revenue.empty:
     sns.boxplot(
         x=q2_large_revenue,
@@ -1531,19 +1536,29 @@ Each borough is shaded by entire-home listings held by hosts with at least two l
 
 ```{python}
 q2_listing_analysis["area_key"] = normalise_area(q2_listing_analysis["borough"])
-q2_listing_analysis["is_multiple_host_entire_home_listing"] = (
+
+# Explicitly filter listings by host account size; do not use the P90 proxy flag.
+q2_multiple_host_listings = q2_listing_analysis.loc[
     q2_listing_analysis["host_listing_count"].ge(2)
-    & q2_listing_analysis["is_entire_home_listing"]
-)
-q2_borough_counts = (
+].copy()
+
+q2_all_listings_by_borough = (
     q2_listing_analysis.dropna(subset=["area_key"])
     .groupby("area_key", as_index=False)
-    .agg(
-        total_listings=("listing_id", "nunique"),
-        multiple_entire_home_listings=(
-            "is_multiple_host_entire_home_listing", "sum"
-        ),
-    )
+    .agg(total_listings=("listing_id", "nunique"))
+)
+q2_entire_home_multiple_listings_by_borough = (
+    q2_multiple_host_listings.loc[
+        q2_multiple_host_listings["area_key"].notna()
+        & q2_multiple_host_listings["is_entire_home_listing"]
+    ]
+    .groupby("area_key", as_index=False)
+    .agg(multiple_entire_home_listings=("listing_id", "nunique"))
+)
+q2_borough_counts = q2_all_listings_by_borough.merge(
+    q2_entire_home_multiple_listings_by_borough,
+    on="area_key",
+    how="left",
 )
 q2_borough_map = borough_boundaries.merge(q2_borough_counts, on="area_key", how="left")
 q2_borough_map[["total_listings", "multiple_entire_home_listings"]] = (
