@@ -1420,18 +1420,22 @@ q2_professional_borough_text = ", ".join(
 )
 
 LONDON_MEDIAN_GROSS_PAY_GBP = 49_789  # ONS ASHE Table 8.7a, April 2026 provisional
-q2_large_revenue = (
+q2_professional_entire_home_revenue = pd.to_numeric(
     q2_listing_analysis.loc[
-        q2_listing_analysis["is_professional_entire_home_listing"]
+        q2_listing_analysis["is_professional_entire_home_listing"],
+        "estimated_revenue_l365d",
+    ],
+    errors="coerce",
+).dropna()
+q2_professional_entire_home_revenue = (
+    q2_professional_entire_home_revenue.loc[
+        q2_professional_entire_home_revenue.gt(0)
     ]
-    .groupby("host_id")["estimated_revenue_l365d"]
-    .mean()
-    .dropna()
 )
-q2_large_revenue = q2_large_revenue.loc[q2_large_revenue.gt(0)]
-q2_max_per_home_income_pct = (
-    100 * q2_large_revenue.max() / LONDON_MEDIAN_GROSS_PAY_GBP
-    if not q2_large_revenue.empty
+q2_median_per_home_income_pct = (
+    100 * q2_professional_entire_home_revenue.median()
+    / LONDON_MEDIAN_GROSS_PAY_GBP
+    if not q2_professional_entire_home_revenue.empty
     else np.nan
 )
 
@@ -1639,15 +1643,23 @@ fig.suptitle(
 plt.show()
 ```
 
-The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (Mayor of London, 2023a). Yet, the highest average estimated gross revenue per entire-home listing among such ‘professional landlords’ equals **`{python} f"{q2_max_per_home_income_pct:.1f}"`**% of London’s annual median gross pay [(Figure 5)]{.underline}. This is well beyond the intended “extra income”, suggesting entrepreneurial activities instead of occasional lets. Hence, the conservative estimate of ‘professional landlords’ is further supported.
+The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (Mayor of London, 2023a). Yet, the median estimated gross revenue per entire-home listing held by such ‘professional landlords’ equals **`{python} f"{q2_median_per_home_income_pct:.1f}"`**% of London’s annual median gross pay [(Figure 5)]{.underline}. This is well beyond the intended “extra income”, suggesting entrepreneurial activities instead of occasional lets. Hence, the conservative estimate of ‘professional landlords’ is further supported.
 
 ```{python}
 fig, ax = plt.subplots(figsize=(12, 6), layout="constrained")
 
-if not q2_large_revenue.empty:
-    low, high = q2_large_revenue.min(), q2_large_revenue.max()
+if not q2_professional_entire_home_revenue.empty:
+    low, high = (
+        q2_professional_entire_home_revenue.min(),
+        q2_professional_entire_home_revenue.max(),
+    )
     bins = np.geomspace(low, high, 30) if high > low else np.array([low / 1.5, high * 1.5])
-    ax.hist(q2_large_revenue, bins=bins, color=CHART_COLOURS["blue"], **BAR_STYLE)
+    ax.hist(
+        q2_professional_entire_home_revenue,
+        bins=bins,
+        color=CHART_COLOURS["blue"],
+        **BAR_STYLE,
+    )
     ax.set_xscale("log")
     ax.axvline(
         LONDON_MEDIAN_GROSS_PAY_GBP, color=CHART_COLOURS["red"], linestyle="--", linewidth=2,
@@ -1655,7 +1667,9 @@ if not q2_large_revenue.empty:
     )
     ax.text(
         0.98, 0.96,
-        f"n={len(q2_large_revenue):,}; range £{low:,.0f}–£{high:,.0f}; median £{q2_large_revenue.median():,.0f}",
+        f"n={len(q2_professional_entire_home_revenue):,}; "
+        f"range £{low:,.0f}–£{high:,.0f}; "
+        f"median £{q2_professional_entire_home_revenue.median():,.0f}",
         transform=ax.transAxes, ha="right", va="top",
         fontsize=CHART_FONT_SIZE,
         bbox={"facecolor": "white", "alpha": 0.9, "edgecolor": "none"},
@@ -1665,8 +1679,8 @@ else:
     ax.text(0.5, 0.5, "No positive revenue estimates for this group", ha="center", va="center")
 style_chart_axis(
     ax,
-    title="Average estimated gross revenue per entire-home listing, by professional host",
-    xlabel="Average trailing-365-day gross revenue per entire-home listing (£, log scale)",
+    title="Estimated gross revenue per entire-home listing held by professional hosts",
+    xlabel="Trailing-365-day gross revenue per entire-home listing (£, log scale)",
     ylabel="Number of hosts",
 )
 plt.show()
