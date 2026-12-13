@@ -552,7 +552,7 @@ q1_outer_listing_stock_pct = (
 
 Over the past five years, Airbnb listings rose from 69,351 to a peak of 96,651 in 2025 (a **`{python} f"{q1_airbnb_growth_pct:.1f}"`**% increase), before declining **`{python} f"{q1_airbnb_decline_pct:.1f}"`**% to 91,954 in 2026 [Figure 1]{.underline}. Growth peaked between 2022 – 2023, with new listings concentrated in inner London boroughs. Specifically,
 
-* Westminster registered the largest increase of **`{python} f"{q1_westminster_increase:,}"`** listings, contributing to **`{python} f"{q1_westminster_increase_share_pct:.1f}"`**% of the total increase,
+* Westminster registered the largest increase of **`{python} f"{q1_westminster_increase:,.1f}"`** listings, contributing to **`{python} f"{q1_westminster_increase_share_pct:.1f}"`**% of the total increase,
 * Tower Hamlets, Kensington and Chelsea, Camden and Hackney also saw significant increases. 
 
 ```{python}
@@ -631,11 +631,11 @@ y=1.08)
 plt.show()
 ```
 
-Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_growth_pct:.1f}"`**% from `{python} f"{q1_housing_total_2022 / 1_000_000:.2f}"` million to `{python} f"{q1_housing_total_2025 / 1_000_000:.2f}"` million. Comparing the growth between listings and housing stock [(Figure 2)]{.underline}.
+Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_growth_pct:.1f}"`**% from `{python} f"{q1_housing_total_2022 / 1_000_000:.1f}"` million to `{python} f"{q1_housing_total_2025 / 1_000_000:.1f}"` million. Comparing the growth between listings and housing stock [(Figure 2)]{.underline}.
 
 * Inner London boroughs saw listings grow faster than housing stock. 
-* `{python} f"{q1_areas_outpacing_housing:d}"` areas saw the growth of Airbnb listings outstrip housing growth by up to **`{python} f"{q1_max_growth_ratio:.1f}"`** times.
-* As of 2026, Airbnb listings were equivalent to **`{python} f"{q1_inner_listing_stock_pct:.2f}"`**% of housing stock in inner London boroughs, against **`{python} f"{q1_outer_listing_stock_pct:.2f}"`**% in outer London boroughs.
+* `{python} f"{q1_areas_outpacing_housing:.1f}"` areas saw the growth of Airbnb listings outstrip housing growth by up to **`{python} f"{q1_max_growth_ratio:.1f}"`** times.
+* As of 2026, Airbnb listings were equivalent to **`{python} f"{q1_inner_listing_stock_pct:.1f}"`**% of housing stock in inner London boroughs, against **`{python} f"{q1_outer_listing_stock_pct:.1f}"`**% in outer London boroughs.
 
 ```{python}
 # FIGURE 2: Growth of Airbnb listings compared to housing stock between 2022 and 2025
@@ -708,7 +708,7 @@ ax.legend(frameon=False)
 plt.show()
 ```
 
-On average, **`{python} f"{q1_average_listing_stock_pct:.2f}"`**% of each borough’s housing supply is listed on Airbnb. Several inner London boroughs exhibited higher than average proportion of Airbnb listings compared to their housing supply, with up to **`{python} f"{q1_max_listing_stock_pct:.2f}"`**% of housing supply listed on Airbnb [(Figure 3)]{.underline}.
+On average, **`{python} f"{q1_average_listing_stock_pct:.1f}"`**% of each borough’s housing supply is listed on Airbnb. Several inner London boroughs exhibited higher than average proportion of Airbnb listings compared to their housing supply, with up to **`{python} f"{q1_max_listing_stock_pct:.1f}"`**% of housing supply listed on Airbnb [(Figure 3)]{.underline}.
 
 ```{python}
 # FIGURE 3: Airbnb listings as a share of housing stock
@@ -774,9 +774,9 @@ if ratio_breaks:
         legend=True, legend_kwds={"title": "Listings as % of housing stock", "loc": "lower left"},
         missing_kwds={"color": "#dddddd", "label": "No data"},
     )
-    class_labels = [f"≤ {ratio_breaks[0]:.2f}%"]
+    class_labels = [f"≤ {ratio_breaks[0]:.1f}%"]
     class_labels += [
-        f"> {lower:.2f}% to {upper:.2f}%" for lower, upper in zip(ratio_breaks, ratio_breaks[1:])
+        f"> {lower:.1f}% to {upper:.1f}%" for lower, upper in zip(ratio_breaks, ratio_breaks[1:])
     ]
     for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
         legend_text.set_text(label)
@@ -834,7 +834,7 @@ q1_over_90_inner_borough_text = ", ".join(
 )
 ```
 
-Approximately **`{python} f"{q1_over_90_listing_count:,}"`** entire-home listings, or **`{python} f"{q1_over_90_listing_share_pct:.1f}"`**% of entire-home listings, were let for > 90 nights a year, and concentrated in **`{python} q1_over_90_inner_borough_text`**. Further, landlords are found to be creating multiple listings for their properties to get around the rules for short-lets (Benjamin and Lynn, 2025).
+Approximately **`{python} f"{q1_over_90_listing_count:,.1f}"`** entire-home listings, or **`{python} f"{q1_over_90_listing_share_pct:.1f}"`**% of entire-home listings, were let for > 90 nights a year, and concentrated in **`{python} q1_over_90_inner_borough_text`**. Further, landlords are found to be creating multiple listings for their properties to get around the rules for short-lets (Benjamin and Lynn, 2025).
 
 However, additional work is required to untangle the complexities of regulatory contravention –  
  
@@ -1351,15 +1351,8 @@ q2_listing_analysis["is_professional_entire_home_listing"] = (
 q2_single_host_profiles = q2_host_profiles.loc[
     q2_host_profiles["entire_home_listing_count"].eq(1)
 ]
-q2_multi_host_profiles = q2_professional_host_profiles
 q2_single_host_ids = set(q2_single_host_profiles["host_id"])
-q2_multi_host_ids = q2_professional_host_ids
 q2_single_host_count = len(q2_single_host_profiles)
-q2_multi_host_count = len(q2_multi_host_profiles)
-q2_single_listing_count = int(q2_listing_analysis["host_id"].isin(q2_single_host_ids).sum())
-q2_multi_listing_count = int(q2_listing_analysis["host_id"].isin(q2_multi_host_ids).sum())
-q2_single_listing_share_pct = 100 * q2_single_listing_count / q2_total_listings
-q2_multi_listing_share_pct = 100 * q2_multi_listing_count / q2_total_listings
 
 q2_hosts_with_entire_homes = q2_host_profiles.loc[
     q2_host_profiles["entire_home_listing_count"].gt(0)
@@ -1374,16 +1367,37 @@ q2_commercial_host_profiles = q2_host_profiles.loc[
 ]
 q2_commercial_host_ids = set(q2_commercial_host_profiles["host_id"])
 q2_commercial_host_count = len(q2_commercial_host_profiles)
-q2_commercial_listing_count = int(
-    q2_listing_analysis["host_id"].isin(q2_commercial_host_ids).sum()
+q2_multi_host_profiles = q2_host_profiles.loc[
+    q2_host_profiles["entire_home_listing_count"].ge(2)
+    & q2_host_profiles["entire_home_listing_count"].le(q2_commercial_cutoff)
+]
+q2_multi_host_ids = set(q2_multi_host_profiles["host_id"])
+q2_multi_host_count = len(q2_multi_host_profiles)
+
+q2_total_entire_home_count = int(
+    q2_host_profiles["entire_home_listing_count"].sum()
 )
-q2_commercial_listing_share_pct = (
-    100 * q2_commercial_listing_count / q2_total_listings
+q2_single_entire_home_count = int(
+    q2_single_host_profiles["entire_home_listing_count"].sum()
+)
+q2_multi_entire_home_count = int(
+    q2_multi_host_profiles["entire_home_listing_count"].sum()
+)
+q2_commercial_entire_home_count = int(
+    q2_commercial_host_profiles["entire_home_listing_count"].sum()
+)
+q2_single_entire_home_share_pct = round(
+    100 * q2_single_entire_home_count / q2_total_entire_home_count, 1
+)
+q2_multi_entire_home_share_pct = round(
+    100 * q2_multi_entire_home_count / q2_total_entire_home_count, 1
+)
+q2_commercial_entire_home_share_pct = round(
+    100.0 - q2_single_entire_home_share_pct - q2_multi_entire_home_share_pct, 1
 )
 q2_professional_entire_home_count = int(
     q2_listing_analysis["is_professional_entire_home_listing"].sum()
 )
-q2_total_entire_home_count = int(q2_listing_analysis["is_entire_home_listing"].sum())
 q2_professional_entire_home_share_pct = (
     100 * q2_professional_entire_home_count / q2_total_entire_home_count
 )
@@ -1449,9 +1463,9 @@ Entire-home listings matter most, as they potentially remove homes from long-ter
 
 Three host archetypes are evident – 
 
-* **Single-listing hosts** (one entire-home listing) – **`{python} f"{q2_single_host_count:,}"`** hosts; **`{python} f"{q2_single_listing_share_pct:.1f}"`**% of listings
-* **Multi-listing hosts** (two or more entire-home listings) – **`{python} f"{q2_multi_host_count:,}"`** hosts; **`{python} f"{q2_multi_listing_share_pct:.1f}"`**% of listings
-* **Commercial operators** (the P99+ subset, above **`{python} f"{q2_commercial_cutoff:d}"`** entire-home listings) – **`{python} f"{q2_commercial_host_count:,}"`** hosts; **`{python} f"{q2_commercial_listing_share_pct:.1f}"`**% of listings.
+* **Single-listing hosts** (one entire-home listing) – **`{python} f"{q2_single_host_count:,.1f}"`** hosts; **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings
+* **Multi-listing hosts** (two or more entire-home listings, up to the commercial cutoff) – **`{python} f"{q2_multi_host_count:,.1f}"`** hosts; **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings
+* **Commercial operators** (the P99+ subset, above **`{python} f"{q2_commercial_cutoff:.1f}"`** entire-home listings) – **`{python} f"{q2_commercial_host_count:,.1f}"`** hosts; **`{python} f"{q2_commercial_entire_home_share_pct:.1f}"`**% of entire-home listings.
 
 Reviewing letting activities [(Figure 4)]{.underline}, majority of multi-listing hosts let out their properties for > 90 nights. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from overall housing stock. 
 
@@ -1657,7 +1671,7 @@ plt.show()
 
 #### [2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal]{.underline}
 
-Using this definition, **`{python} f"{q2_professional_entire_home_count:,}"`** properties, or **`{python} f"{q2_professional_entire_home_share_pct:.1f}"`**% of all entire-home listings will be affected, particularly by increased council tax. These are largely located in `{python} q2_professional_borough_text` [(Figure 6)]{.underline}, not necessarily in all areas of largest Airbnb listing growth (Section 1).
+Using this definition, **`{python} f"{q2_professional_entire_home_count:,.1f}"`** properties, or **`{python} f"{q2_professional_entire_home_share_pct:.1f}"`**% of all entire-home listings will be affected, particularly by increased council tax. These are largely located in `{python} q2_professional_borough_text` [(Figure 6)]{.underline}, not necessarily in all areas of largest Airbnb listing growth (Section 1).
 
 ```{python}
 q2_listing_analysis["area_key"] = normalise_area(q2_listing_analysis["borough"])
