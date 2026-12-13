@@ -1420,12 +1420,16 @@ q2_professional_borough_text = ", ".join(
 )
 
 LONDON_MEDIAN_GROSS_PAY_GBP = 49_789  # ONS ASHE Table 8.7a, April 2026 provisional
-q2_large_hosts = q2_professional_host_profiles.copy()
-q2_large_revenue = pd.to_numeric(
-    q2_large_hosts["estimated_revenue_l365d"], errors="coerce"
-).dropna()
+q2_large_revenue = (
+    q2_listing_analysis.loc[
+        q2_listing_analysis["is_professional_entire_home_listing"]
+    ]
+    .groupby("host_id")["estimated_revenue_l365d"]
+    .mean()
+    .dropna()
+)
 q2_large_revenue = q2_large_revenue.loc[q2_large_revenue.gt(0)]
-q2_max_revenue_income_pct = (
+q2_max_per_home_income_pct = (
     100 * q2_large_revenue.max() / LONDON_MEDIAN_GROSS_PAY_GBP
     if not q2_large_revenue.empty
     else np.nan
@@ -1635,7 +1639,7 @@ fig.suptitle(
 plt.show()
 ```
 
-The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (Mayor of London, 2023a). Yet, such ‘professional landlords’ earn up to **`{python} f"{q2_max_revenue_income_pct:,.1f}"`**% of London’s annual median income from their listings [(Figure 5)]{.underline}. This is well beyond the intended “extra income”, suggesting entrepreneurial activities instead of occasional lets. Hence, the conservative estimate of ‘professional landlords’ is further supported.
+The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (Mayor of London, 2023a). Yet, the highest average estimated gross revenue per entire-home listing among such ‘professional landlords’ equals **`{python} f"{q2_max_per_home_income_pct:.1f}"`**% of London’s annual median gross pay [(Figure 5)]{.underline}. This is well beyond the intended “extra income”, suggesting entrepreneurial activities instead of occasional lets. Hence, the conservative estimate of ‘professional landlords’ is further supported.
 
 ```{python}
 fig, ax = plt.subplots(figsize=(12, 6), layout="constrained")
@@ -1661,8 +1665,8 @@ else:
     ax.text(0.5, 0.5, "No positive revenue estimates for this group", ha="center", va="center")
 style_chart_axis(
     ax,
-    title="Estimated gross revenue per host with 2+ entire-home listings",
-    xlabel="Estimated trailing-365-day gross revenue (£, log scale)",
+    title="Average estimated gross revenue per entire-home listing, by professional host",
+    xlabel="Average trailing-365-day gross revenue per entire-home listing (£, log scale)",
     ylabel="Number of hosts",
 )
 plt.show()
