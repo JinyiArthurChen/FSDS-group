@@ -80,7 +80,7 @@ We would appreciate advice on -
 
 London is not alone in grappling with Airbnb’s growth. Cities have introduced varying forms of regulation as community groups and housing advocates look to mitigate its impact on housing availability and affordability.   
 
-Amidst the election and against long-standing housing issues (@GLA2026), the leaked story involving the Mayoral advisor risks weakening public trust. The Opposition has focused on the impact of Airbnb on the housing market and its proposals may look like the obvious fix.   
+Amidst the election and against long-standing housing issues [@GLA2026], the leaked story involving the Mayoral advisor risks weakening public trust. The Opposition has focused on the impact of Airbnb on the housing market and its proposals may look like the obvious fix.   
 
 This report unpacks the underlying messages of the Opposition’s statements and recommends ways to manage the impact of Airbnb’s growth. The Mayor is advised to dissociate the story leak from the policy debate and instead (i) provide the public clear facts about Airbnb’s impact, and (ii) evaluate if the Opposition’s proposals address the underlying issues. 
 
@@ -255,17 +255,17 @@ def style_chart_axis(ax, title="", xlabel="", ylabel="", grid_axis="y"):
 
 Regulations are already in place or underway –
 
-* **90-night limit.** Londoners may short-let their home for up to 90 nights per calendar year, unless planning permission is obtained (@MayorLondon2023a; @Deregulation2015).    
+* **90-night limit.** Londoners may short-let their home for up to 90 nights per calendar year, unless planning permission is obtained [@MayorLondon2023a; @Deregulation2015].    
 
-* **Licensing.** The Mayor has called for a licensing scheme for short-term lets (@MayorLondon2023b). 
+* **Licensing.** The Mayor has called for a licensing scheme for short-term lets [@MayorLondon2023b]. 
 
-* **National registration.** A mandatory national short-let registration scheme in England is expected to launch in 2027 (@Culture_GOVUK2024).    
+* **National registration.** A mandatory national short-let registration scheme in England is expected to launch in 2027 [@Culture_GOVUK2024].    
 
 To investigate the Opposition’s assertion, this report examines two dimensions –  
 
-* **Housing and social impact.** Airbnb’s growth has been found to reduce long-term housing stock and increase housing prices and rents (@Barron2017; @Todd2022). Geographically, concentrations of Airbnb listings have created undesired impacts such as gentrification (@Wachsmuth2018) and racial discrimination (@Cheng2018).
+* **Housing and social impact.** Airbnb’s growth has been found to reduce long-term housing stock and increase housing prices and rents [@Barron2017; @Todd2022]. Geographically, concentrations of Airbnb listings have created undesired impacts such as gentrification [@Wachsmuth2018] and racial discrimination [@Cheng2018].
 
-* **Regulatory governance.** Short-term lets are breaching regulations (@Vickers2025).  Left alone, housing pressures may persist, with benefits accruing to few while the wider community bears the costs. 
+* **Regulatory governance.** Short-term lets are breaching regulations [@Vickers2025].  Left alone, housing pressures may persist, with benefits accruing to few while the wider community bears the costs. 
 
 ```{python}
 # DEFINE FUNCTIONS TO USE ON Q1
@@ -606,7 +606,7 @@ listing_bins += list(range(3_000, upper_edge + 1, 1_000))
 listing_cmap = plt.get_cmap(LISTINGS_MAP_COLOUR, len(listing_bins) - 1)
 listing_norm = BoundaryNorm(listing_bins, listing_cmap.N)
 
-fig, axes = plt.subplots(2, 3, figsize=(13, 8))
+fig, axes = plt.subplots(2, 3, figsize=(13, 8), layout="constrained")
 axes = axes.ravel()
 
 # Plot a choropleth map for each annual snapshot
@@ -646,20 +646,16 @@ if colour_ticks[-1] != upper_edge:
 colourbar = fig.colorbar(
     colour_scale, ax=axes.tolist(), orientation="horizontal",
     ticks=colour_ticks, format="{x:,.0f}", spacing="proportional",
-    shrink=0.72, aspect=45, pad=0.15, drawedges=True,
+    shrink=0.72, aspect=45, pad=0.045, drawedges=True,
 )
-colourbar.set_label("Number of Airbnb listings", fontsize=CHART_FONT_SIZE - 0.5, labelpad=7)
-colourbar.ax.xaxis.set_label_position("bottom")
+colourbar.set_label("Number of Airbnb listings", fontsize=CHART_FONT_SIZE, labelpad=7)
 colourbar.ax.tick_params(labelsize=CHART_FONT_SIZE, length=3, width=0.6, color="0.4")
 colourbar.outline.set_visible(False)
 colourbar.dividers.set_color("white")
 colourbar.dividers.set_linewidth(0.5)
 fig.suptitle("Figure 1: Increase in Airbnb listings across London boroughs\nbetween 2022 and 2026",
 fontsize=CHART_FONT_SIZE,
-y=0.98)
-fig.subplots_adjust(bottom=0.22, top=0.88)
-colourbar.ax.set_position(colourbar.ax.get_position().translated(0, -0.035))
-fig.text(0.5, 0.045, "Data source: Airbnb listings from InsideAirbnb", ha="center", va="bottom", fontsize=CHART_FONT_SIZE - 0.5, color="0.55")
+y=1.08)
 plt.show()
 ```
 
@@ -681,7 +677,7 @@ london_net_per_1000 = 1000 * net_listings.sum() / base_dwellings.sum()
 ```
 
 ```{python}
-fig, ax = plt.subplots(figsize=(16, 8))
+fig, ax = plt.subplots(figsize=(16, 8), layout="constrained")
 growth_comparison = growth_comparison.sort_values("net_per_1000", ascending=False)
 growth_area_colours = dict(zip(
     ["Inner London", "Outer London"],
@@ -725,8 +721,6 @@ ax.legend(
     bbox_to_anchor=(1.02, 1),
     frameon=False,
 )
-fig.text(0.5, -0.07, "Data source: Housing stock data from Ministry of Housing, Communities and Local Government", ha="center", va="bottom", fontsize=CHART_FONT_SIZE - 0.5, color="0.55")
-fig.subplots_adjust(bottom=0.30, right=0.82, top=0.90)
 plt.show()
 ```
 
@@ -860,7 +854,7 @@ q1_over_90_inner_borough_text = ", ".join(
 )
 ```
 
-Approximately **`{python} f"{q1_over_90_listing_count:,.1f}"`** entire-home listings, or **`{python} f"{q1_over_90_listing_share_pct:.0f}"`**% of entire-home listings, were let for > 90 nights a year, and concentrated in **`{python} q1_over_90_inner_borough_text`**. Further, landlords are found to be creating multiple listings for their properties to get around the rules for short-lets (@Benjamin2025).
+Approximately **`{python} f"{q1_over_90_listing_count:,.1f}"`** entire-home listings, or **`{python} f"{q1_over_90_listing_share_pct:.0f}"`**% of entire-home listings, were let for > 90 nights a year, and concentrated in **`{python} q1_over_90_inner_borough_text`**. Further, landlords are found to be creating multiple listings for their properties to get around the rules for short-lets [@Benjamin2025].
 
 However, additional work is required to untangle the complexities of regulatory contravention –  
  
@@ -1537,7 +1531,7 @@ q3_qualifying_host_share = (
 
 #### [2.1 Defining 'professional landlords']{.underline} 
 
-Entire-home listings matter most, as they potentially remove homes from long-term housing supply. This is amplified by the platform’s growing professionalisation, shifting from individual entrepreneurship to a company-driven way of making profit (@Ferreri2018). Combined, such multi-listing hosts could potentially drive increased rent prices and impact local communities. 
+Entire-home listings matter most, as they potentially remove homes from long-term housing supply. This is amplified by the platform’s growing professionalisation, shifting from individual entrepreneurship to a company-driven way of making profit [@Ferreri2018]. Combined, such multi-listing hosts could potentially drive increased rent prices and impact local communities. 
 
 Two host archetypes are evident [(Figure 4)]{.underline} – 
 
@@ -1545,14 +1539,15 @@ Two host archetypes are evident [(Figure 4)]{.underline} –
 * **Multi-listing hosts / professional landlords** (two or more Airbnb listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, potentially indicating commercial intermediaries managing properties for others or across multiple Airbnb accounts.
 
 ```{python}
-# Single- and multi-listing groups and consistent colours across figures.
+# Single- and multi-listing groups and consistent colours across figures
 q2_host_group_order = Q2_HOST_GROUP_ORDER
+
 Q2_HOST_COLOURS = {
     "Single listing": "#4c78a8",
     "Multi listing": "#e6864a",
 }
 
-# Find the listing ID column and count each unique listing once.
+# Find the listing ID column used in this table
 if "id" in q2_listing_analysis.columns:
     q2_listing_id = "id"
 elif "listing_id" in q2_listing_analysis.columns:
@@ -1560,143 +1555,154 @@ elif "listing_id" in q2_listing_analysis.columns:
 else:
     raise KeyError("q2_listing_analysis must contain 'id' or 'listing_id'")
 
+# Keep one row per listing
 q2_listing_data = q2_listing_analysis.drop_duplicates(
     subset=[q2_listing_id]
 ).copy()
+
+# Use all listings in this table as the share denominator
 q2_total_listings = q2_listing_data[q2_listing_id].nunique()
+
 q2_plot_data = q2_listing_data.loc[
     q2_listing_data["host_listing_group"].isin(q2_host_group_order)
 ].copy()
 
-# Preserve the bar-chart counts and listing shares.
+# Count unique hosts and unique listings in each landlord group
 q2_host_summary = (
-    q2_plot_data.groupby("host_listing_group", observed=True)
+    q2_plot_data
+    .groupby("host_listing_group", observed=True)
     .agg(
         host_count=("host_id", "nunique"),
-        listing_count=(q2_listing_id, "nunique"),
+        listing_count=(q2_listing_id, "nunique")
     )
-    .reindex(q2_host_group_order)
-    .fillna(0)
-    .rename_axis("host_listing_group")
     .reset_index()
 )
+
+# Keep the categories in the agreed order, including any groups with zero records
+q2_host_summary = pd.merge(
+    pd.DataFrame({"host_listing_group": q2_host_group_order}),
+    q2_host_summary,
+    on="host_listing_group",
+    how="left"
+)
+
 q2_host_summary[["host_count", "listing_count"]] = (
-    q2_host_summary[["host_count", "listing_count"]].astype(int)
+    q2_host_summary[["host_count", "listing_count"]]
+    .fillna(0)
+    .astype(int)
 )
-q2_host_summary["host_share_percent"] = (
-    100 * q2_host_summary["host_count"] / q2_host_summary["host_count"].sum()
-)
+
 q2_host_summary["listing_share_percent"] = (
     100 * q2_host_summary["listing_count"] / q2_total_listings
 )
 
-# Draw the same group data as two rows of value-labelled bubbles.
-from matplotlib.colors import LinearSegmentedColormap, Normalize
+q2_colours = [
+    Q2_HOST_COLOURS[group]
+    for group in q2_host_group_order
+]
 
 q2_display_labels = [
     "Single listing\n(1 Airbnb listing)",
     "Multi listing\n(2+ Airbnb listings)",
 ]
-q2_bubble_positions = [0, 2.5]
-q2_metric_rows = [
-    ("host_count", "Number of landlords", 1, "count"),
-    ("listing_share_percent", "Listings (% of all listings)", 0, "percent"),
-]
-q2_bubble_cmaps = {
-    "Single listing": LinearSegmentedColormap.from_list(
-        "single_listing_blue", ["#dcebf5", Q2_HOST_COLOURS["Single listing"]]
-    ),
-    "Multi listing": LinearSegmentedColormap.from_list(
-        "multi_listing_orange", ["#f8e2d2", Q2_HOST_COLOURS["Multi listing"]]
-    ),
-}
 
-fig, ax = plt.subplots(figsize=(11, 6), layout="constrained")
-for metric, row_label, y, value_format in q2_metric_rows:
-    row_max = float(q2_host_summary[metric].max())
-    for x, group in zip(q2_bubble_positions, q2_host_group_order):
-        value = float(
-            q2_host_summary.loc[
-                q2_host_summary["host_listing_group"].eq(group), metric
-            ].iloc[0]
-        )
-        relative_value = value / row_max if row_max else 0
-        bubble_size = 16000 * relative_value
-        ax.scatter(
-            x, y,
-            s=bubble_size,
-            color=q2_bubble_cmaps[group](relative_value),
-            edgecolors="none",
-            zorder=2,
-        )
-        label = f"{value:,.0f}" if value_format == "count" else f"{value:.1f}%"
-        ax.text(
-            x, y, label,
-            ha="center", va="center",
-            fontsize=13, fontweight="bold", color="#333333",
-            zorder=3,
-        )
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
 
-for row_label, y in [
-    ("Number of landlords", 1),
-    ("Listings (% of all listings)", 0),
-]:
-    ax.text(-2.45, y, row_label, ha="left", va="center", fontsize=13)
-
-ax.set_xticks(q2_bubble_positions, labels=q2_display_labels, fontsize=12)
-ax.set_xlim(-2.55, 3.6)
-ax.set_ylim(-0.65, 1.65)
-ax.set_yticks([])
-ax.tick_params(axis="x", length=0, pad=14)
-ax.grid(False)
-for spine in ax.spines.values():
-    spine.set_visible(False)
-fig.suptitle(
-    "Figure 4: Proportion of single-listing and multi-listing hosts",
-    fontsize=CHART_FONT_SIZE,
+# Panel 1: number of unique hosts
+q2_host_summary.set_index("host_listing_group")["host_count"].plot(
+    kind="bar",
+    color=q2_colours,
+    edgecolor="#444444",
+    ax=axes[0]
 )
+
+style_chart_axis(
+    axes[0],
+    title="Landlords by listing group",
+    xlabel="Landlord type",
+    ylabel="Number of landlords"
+)
+axes[0].set_xticklabels(q2_display_labels, rotation=0)
+axes[0].grid(axis="y", alpha=0.25)
+axes[0].set_axisbelow(True)
+
+for bar in axes[0].patches:
+    height = bar.get_height()
+    axes[0].text(
+        bar.get_x() + bar.get_width() / 2,
+        height,
+        f"{height:,.0f}",
+        ha="center",
+        va="bottom"
+    )
+
+# Panel 2: share of all listings
+q2_host_summary.set_index("host_listing_group")["listing_share_percent"].plot(
+    kind="bar",
+    color=q2_colours,
+    edgecolor="#444444",
+    ax=axes[1]
+)
+
+style_chart_axis(
+    axes[1],
+    title="Share of listings by landlord type",
+    xlabel="Landlord type",
+    ylabel="Listings (% of all listings)"
+)
+axes[1].set_xticklabels(q2_display_labels, rotation=0)
+axes[1].grid(axis="y", alpha=0.25)
+axes[1].set_axisbelow(True)
+
+for bar in axes[1].patches:
+    height = bar.get_height()
+    axes[1].text(
+        bar.get_x() + bar.get_width() / 2,
+        height,
+        f"{height:.1f}%",
+        ha="center",
+        va="bottom"
+    )
+
+fig.suptitle("Figure 4:Proportion of single-listing and multi-listing hosts")
+plt.tight_layout()
 plt.show()
 ```
 
 Reviewing letting activities [(Figure 5)]{.underline}, **`{python} f"{q2_multi_hosts_over_90_share_pct:.1f}"`**% of multi-listing hosts have at least one listing with estimated occupancy above 90 nights. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from the overall housing stock.
 
 ```{python}
+fig, axes = plt.subplots(1, 3, figsize=(18, 6), layout="constrained")
 plot_data = q2_listing_analysis.loc[
     q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
-].dropna(subset=["estimated_occupancy_l365d"]).copy()
+].copy()
 
-fig, ax = plt.subplots(figsize=(8, 6))
-sns.boxplot(
-    data=plot_data,
-    x="host_listing_group",
-    y="estimated_occupancy_l365d",
-    order=q2_host_group_order,
-    showfliers=False,
-    color=CHART_COLOURS["box"],
-    ax=ax,
-)
-style_chart_axis(
-    ax,
-    xlabel="Landlord type",
-    ylabel="Estimated occupied nights (past year)",
-)
-ax.set_xticks(
-    range(len(q2_display_labels)),
-    labels=q2_display_labels,
-    rotation=0,
-    ha="center",
-    fontsize=CHART_FONT_SIZE,
-)
+panels = [
+    ("estimated_occupancy_l365d", "Estimated occupied nights (past year)"),
+    ("reviews_l365d", "Reviews in the last 365 days (count)"),
+    ("calendar_available_pct", "Available calendar dates in next year (%)"),
+]
+for ax, (column, ylabel) in zip(axes, panels):
+    sns.boxplot(
+        data=plot_data, x="host_listing_group", y=column,
+        order=q2_host_group_order, showfliers=False,
+        color=CHART_COLOURS["box"], ax=ax,
+    )
+    style_chart_axis(ax, xlabel="Landlord type", ylabel=ylabel)
+    ax.set_xticks(
+        range(len(q2_display_labels)), labels=q2_display_labels, rotation=0, ha="center",
+        fontsize=CHART_FONT_SIZE,
+    )
+    if column == "reviews_l365d":
+        ax.set_yscale("symlog", linthresh=1)
 fig.suptitle(
     "Figure 5: Occupancy patterns by host archetype",
     fontsize=CHART_FONT_SIZE,
 )
-fig.text(0.5, 0.05, "Note: Estimated occupancy based on Airbnb's occupancy model", ha="center", va="bottom", fontsize=CHART_FONT_SIZE - 0.5, color="0.55")
-fig.subplots_adjust(bottom=0.24, top=0.88)
 plt.show()
 ```
 
-The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (@MayorLondon2023a). Among multi-listing hosts with at least one listing above 90 occupied nights and a quoted price for every listing, the median estimated annual income summed across their full portfolios is **`{python} q2_multi_hosts_over_90_income_pct_annual_text`** of London’s annual median income (£40,911), based on **`{python} f"{q2_multi_hosts_over_90_income_eligible_count:,}"`** hosts [(Figure 6)]{.underline}. The boxplot itself shows estimated income per listing.
+The short-let rules were designed for residents to earn additional income while protecting long-term housing supply [@MayorLondon2023a]. Among multi-listing hosts with at least one listing above 90 occupied nights and a quoted price for every listing, the median estimated annual income summed across their full portfolios is **`{python} q2_multi_hosts_over_90_income_pct_annual_text`** of London’s annual median income (£40,911), based on **`{python} f"{q2_multi_hosts_over_90_income_eligible_count:,}"`** hosts [(Figure 6)]{.underline}. The boxplot itself shows estimated income per listing.
 
 ```{python}
 income_plot_data = q2_host_income.dropna(subset=["max_nights"]).copy()
@@ -1706,7 +1712,7 @@ income_plot_data["occupied_night_band"] = np.where(
 )
 occupied_night_order = ["≤90 nights", ">90 nights"]
 
-fig, ax = plt.subplots(figsize=(12, 7))
+fig, ax = plt.subplots(figsize=(12, 7), layout="constrained")
 sns.boxplot(
     data=income_plot_data,
     x="host_listing_group",
@@ -1746,8 +1752,6 @@ style_chart_axis(
 )
 ax.axhline(LONDON_ANNUAL_MEDIAN_INCOME_GBP, ls="--", color="0.3", label=f"Annual benchmark (£{LONDON_ANNUAL_MEDIAN_INCOME_GBP:,})")
 ax.legend(title="Highest listing occupancy per host", frameon=False)
-fig.text(0.5, 0.03, "Data source: Annual median income from Office for National Statistics", ha="center", va="bottom", fontsize=CHART_FONT_SIZE - 0.5, color="0.55")
-fig.subplots_adjust(bottom=0.18, top=0.90)
 plt.show()
 ```
 
@@ -1811,12 +1815,12 @@ The proposal has three weaknesses –
 
 * **Poses administrative risk.** The potential scale of hosts and properties affected could be wrongly estimated, imposing real costs on the government and residents.  
 
-The Mayor could propose to further shape the upcoming national registration scheme. It could be leveraged as the vehicle to tighten synchronisation of registrations, by requiring every listing to carry its property registration numbers. This would align compliance measurements with the property-based rule, sharpen estimates of commercial activity and reduce administrative friction. The Cabinet Office’s data-sharing partnership with Airbnb on social housing fraud (@GOVUK2026) offers a plausible model that could be extended for short-let compliance. 
+The Mayor could propose to further shape the upcoming national registration scheme. It could be leveraged as the vehicle to tighten synchronisation of registrations, by requiring every listing to carry its property registration numbers. This would align compliance measurements with the property-based rule, sharpen estimates of commercial activity and reduce administrative friction. The Cabinet Office’s data-sharing partnership with Airbnb on social housing fraud [@GOVUK2026b] offers a plausible model that could be extended for short-let compliance. 
 
 #### [3.2	Higher council tax]{.underline}
 The proposal has two advantages –  
 
-* **Leverages existing administrative tools.** Council taxes are already banded (@Housing_GOVUK2026a) and since April 2025, local councils have discretionary powers to charge up to 100% premium on second homes (@Housing_GOVUK2026b). There may be room to negotiate suitable adjustments in council taxes. 
+* **Leverages existing administrative tools.** Council taxes are already banded [@Housing_GOVUK2026a] and since April 2025, local councils have discretionary powers to charge up to 100% premium on second homes [@Housing_GOVUK2026b]. There may be room to negotiate suitable adjustments in council taxes. 
 
 * **Sends market signal.** Reinforces policy to support occasional home-sharing over commercial use of residential housing. 
 
@@ -1826,7 +1830,7 @@ However, its disadvantages outweigh them –
 
 * **Uncertain effect on behaviour.** Higher council tax may be negligible against 'professional landlord’ earnings or passed on to guests. Increased tax revenues may do little in addressing the underlying issues surrounding Airbnb’s impact. 
 
-* **Avoidable through business rates.** Properties available for 140+ nights and let for 70+ nights can move to business rates and/ or claim small business rate relief  (@GOVUK2026a). **`{python} f"{q3_qualifying_host_share:.1f}"`**% of 'professional landlords’ could qualify [(Figure 8)]{.underline}. Higher council tax could push landlords down this route to pay less, perpetuating and legitimising such commercial practices.
+* **Avoidable through business rates.** Properties available for 140+ nights and let for 70+ nights can move to business rates and/ or claim small business rate relief  [@GOVUK2026a]. **`{python} f"{q3_qualifying_host_share:.1f}"`**% of 'professional landlords’ could qualify [(Figure 8)]{.underline}. Higher council tax could push landlords down this route to pay less, perpetuating and legitimising such commercial practices.
 
 * **Negatively public perception.** A board-wide increase may be seen to contradict the policy intent for Londoners to earn supplementary income. 
 
@@ -1903,21 +1907,4 @@ Listings data can only be treated as best-available estimates, as –
 
  Data cleaning procedures have mitigated these issues where possible. Hence, while the report may remain inconclusive given the current data limitations, it gives a top-line sense on the spatial pattern of findings that could provide potential policy directions.   
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+ # References
