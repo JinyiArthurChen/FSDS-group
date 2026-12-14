@@ -1,7 +1,7 @@
 ---
 date: last-modified
-#bibliography: bio.bib
-#csl: harvard-cite-them-right.csl
+bibliography: FSDS_proj_ref.bib
+csl: harvard-cite-them-right.csl
 title: Data Orbiter's Group Project
 author: "Data Orbiters"
 execute:
@@ -1609,7 +1609,7 @@ plt.tight_layout()
 plt.show()
 ```
 
-Reviewing letting activities [(Figure 5)]{.underline}, **`{python} f"{:.1f}"`** of multi-listing hosts let out their propoerties for > 90 nights. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from the overall housing stock.
+Reviewing letting activities [(Figure 5)]{.underline}, **FILL THIS VALUE PLEASE WITH PYTHON CODE** of multi-listing hosts let out their propoerties for > 90 nights. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from the overall housing stock.
 
 ```{python}
 fig, axes = plt.subplots(1, 3, figsize=(18, 6), layout="constrained")
@@ -1642,7 +1642,7 @@ fig.suptitle(
 plt.show()
 ```
 
-The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (@MayorLondon2023a). Yet, such ‘professional landlords’ earn up to **`{python} f"{:.1f}"`**% of London’s annual median income from their listings [(Figure 6)]{.underline}. This is well beyond the intended “extra income” shown by the occasional-lets, suggesting entrepreneurial activities.  
+The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (@MayorLondon2023a). Yet, such ‘professional landlords’ earn up to **FILL THIS VALUE PLEASE WITH PYTHON CODE**% of London’s annual median income from their listings [(Figure 6)]{.underline}. This is well beyond the intended “extra income” shown by the occasional-lets, suggesting entrepreneurial activities.  
 
 ```{python}
 income_plot_data = q2_listing_analysis.loc[
