@@ -696,7 +696,7 @@ Host-level mean, median, quartiles and upper percentiles describe the distributi
 # Keep only the listing, host, room type, occupancy and revenue fields used in Q2.
 Q2_SOURCE_COLUMNS = [
     "id", "host_id",
-    "neighbourhood_cleansed", "room_type",
+    "neighbourhood_cleansed", "room_type", "price",
     "estimated_occupancy_l365d", "estimated_revenue_l365d",
     "reviews_l365d", "number_of_reviews_ltm", "availability_365",
 ]
@@ -734,6 +734,12 @@ def read_q2_listings_file(filename, data_date):
     # Convert occupancy and revenue to numbers; unparseable values are left blank.
     for column in Q2_NUMERIC_COLUMNS:
         q2[column] = pd.to_numeric(q2[column], errors="coerce")
+
+    # Convert the quoted nightly price to GBP, removing symbols and separators.
+    q2["price_per_night_gbp"] = pd.to_numeric(
+        q2["price"].str.replace(r"[^0-9.\-]", "", regex=True),
+        errors="coerce",
+    )
 
     # Fall back to Inside Airbnb's standard last-twelve-month review field.
     q2["reviews_l365d"] = q2["reviews_l365d"].fillna(
@@ -1275,10 +1281,10 @@ for threshold in thresholds:
     ax_lorenz.annotate(
         f"≥{threshold} listings",
         xy=(x_boundary, y_boundary),
-        xytext=(5, 5),
+        xytext=(5, 2),
         textcoords="offset points",
         ha="left",
-        va="bottom",
+        va="top",
         fontsize=8.5,
         color="#244F70",
         bbox={"boxstyle": "round,pad=0.15", "facecolor": "white", "alpha": 0.75,
@@ -1286,13 +1292,13 @@ for threshold in thresholds:
         zorder=5,
     )
 
-fig.suptitle("Host Listing Distribution and Concentration", fontsize=15, y=0.98)
+fig.suptitle("Host Listing Distribution and Concentration", fontsize=15, y=1.03)
 plt.show()
 ```
 
 #### Host groups and occupancy patterns
 
-Bars compare host counts and the share of listings held by each host group.
+Circle area represents each host-account group's share of known hosts and entire-home listings.
 
 ```{python}
 # Host groups and consistent colours across figures
@@ -1327,31 +1333,37 @@ q2_listing_data["host_account_size"] = np.select(
     default="Unknown host ID",
 )
 
-# Keep the original denominator: all unique listings in this snapshot.
-q2_total_listings = q2_listing_data[q2_listing_id].nunique()
 q2_plot_data = q2_listing_data.loc[
     q2_listing_data["host_account_size"].isin(q2_account_size_order)
 ].copy()
+q2_total_known_hosts = q2_host_profiles["host_id"].nunique()
+q2_total_entire_home_listings = int(q2_listing_data["is_entire_home_listing"].sum())
 
-# Recalculate unique hosts and unique listings for the two new groups.
+# Calculate the percentage of known hosts and entire-home listings in each group.
 q2_host_summary = (
     q2_plot_data.groupby("host_account_size", observed=True)
     .agg(
         host_count=("host_id", "nunique"),
-        listing_count=(q2_listing_id, "nunique"),
+        entire_home_listing_count=("is_entire_home_listing", "sum"),
     )
     .reindex(q2_account_size_order, fill_value=0)
     .rename_axis("host_account_size")
     .reset_index()
 )
-q2_host_summary[["host_count", "listing_count"]] = (
-    q2_host_summary[["host_count", "listing_count"]].fillna(0).astype(int)
+q2_host_summary[["host_count", "entire_home_listing_count"]] = (
+    q2_host_summary[["host_count", "entire_home_listing_count"]]
+    .fillna(0)
+    .astype(int)
 )
-q2_host_summary["listing_share_percent"] = (
-    100 * q2_host_summary["listing_count"] / q2_total_listings
+q2_host_summary["host_share_percent"] = (
+    100 * q2_host_summary["host_count"] / q2_total_known_hosts
+    if q2_total_known_hosts else 0
 )
-
-q2_account_size_colours = ["#9ECAE1", "#8B1E3F"]
+q2_host_summary["entire_home_share_percent"] = (
+    100 * q2_host_summary["entire_home_listing_count"]
+    / q2_total_entire_home_listings
+    if q2_total_entire_home_listings else 0
+)
 
 q2_display_labels = [
     f"At/below P90\n(≤{q2_p90_cutoff})",
@@ -1360,62 +1372,69 @@ q2_display_labels = [
     f"Above P99\n(>{q2_p99_cutoff})",
 ]
 
-fig, axes = plt.subplots(1, 2, figsize=(10, 5))
+q2_bubble_summary = q2_host_summary.set_index("host_account_size")
+q2_bubble_x = [0, 1.6]
+q2_host_shares = q2_bubble_summary.loc[
+    q2_account_size_order, "host_share_percent"
+].to_numpy()
+q2_entire_home_shares = q2_bubble_summary.loc[
+    q2_account_size_order, "entire_home_share_percent"
+].to_numpy()
+q2_bubble_scale = 110
 
-# Panel 1: number of unique hosts
-q2_host_summary.set_index("host_account_size")["host_count"].plot(
-    kind="bar",
-    color=q2_account_size_colours,
-    edgecolor="#444444",
-    ax=axes[0],
-)
-style_chart_axis(
-    axes[0],
-    title="Host accounts by listing-count group",
-    xlabel="Host-account size",
-    ylabel="Unique host IDs",
-)
-axes[0].set_xticklabels(q2_account_size_order, rotation=0)
-axes[0].grid(axis="y", alpha=0.25)
-axes[0].set_axisbelow(True)
-for bar in axes[0].patches:
-    height = bar.get_height()
-    axes[0].text(
-        bar.get_x() + bar.get_width() / 2,
-        height,
-        f"{height:,.0f}",
-        ha="center",
-        va="bottom",
+from matplotlib.colors import LinearSegmentedColormap, Normalize
+
+q2_bubble_cmaps = [
+    LinearSegmentedColormap.from_list(
+        "single_host_blue", ["#EFF5F9", "#9ECAE1"]
+    ),
+    LinearSegmentedColormap.from_list(
+        "multi_host_orange", ["#F9EEE6", CHART_COLOURS["orange"]]
+    ),
+]
+q2_max_bubble_share = max(q2_host_shares.max(), q2_entire_home_shares.max(), 1)
+q2_bubble_norm = Normalize(vmin=0, vmax=q2_max_bubble_share)
+
+fig, ax = plt.subplots(figsize=(9, 5), layout="constrained")
+for y, shares in [(1, q2_host_shares), (0, q2_entire_home_shares)]:
+    ax.scatter(
+        q2_bubble_x,
+        [y, y],
+        s=shares * q2_bubble_scale,
+        c=[
+            cmap(q2_bubble_norm(share))
+            for cmap, share in zip(q2_bubble_cmaps, shares)
+        ],
+        edgecolors="none",
+        linewidths=0,
+        zorder=2,
     )
+    for x, share in zip(q2_bubble_x, shares):
+        ax.text(
+            x, y, f"{share:.1f}%",
+            ha="center", va="center",
+            fontsize=11.5, fontweight="bold", color="#333333",
+            zorder=3,
+        )
 
-# Panel 2: share of all listings
-q2_host_summary.set_index("host_account_size")["listing_share_percent"].plot(
-    kind="bar",
-    color=q2_account_size_colours,
-    edgecolor="#444444",
-    ax=axes[1],
+ax.text(-1.38, 1, "% of hosts", ha="left", va="center", fontsize=14)
+ax.text(
+    -1.38, 0, "% of\nentire-home\nlistings",
+    ha="left", va="center", fontsize=14,
 )
-style_chart_axis(
-    axes[1],
-    title="Share of listings by host-account size",
-    xlabel="Host-account size",
-    ylabel="Listings (% of all listings)",
+ax.set_xticks(
+    q2_bubble_x,
+    labels=["Single-listing host", "Multi-listing host"],
+    fontsize=13,
 )
-axes[1].set_xticklabels(q2_account_size_order, rotation=0)
-axes[1].grid(axis="y", alpha=0.25)
-axes[1].set_axisbelow(True)
-for bar in axes[1].patches:
-    height = bar.get_height()
-    axes[1].text(
-        bar.get_x() + bar.get_width() / 2,
-        height,
-        f"{height:.1f}%",
-        ha="center",
-        va="bottom",
-    )
-
-fig.suptitle("Host archetypes and listing share")
-plt.tight_layout()
+ax.set_xlim(-1.45, 2.05)
+ax.set_ylim(-0.62, 1.62)
+ax.set_yticks([])
+ax.tick_params(axis="x", length=0, pad=16)
+ax.grid(False)
+for spine in ax.spines.values():
+    spine.set_visible(False)
+ax.set_aspect("equal", adjustable="box")
 plt.show()
 ```
 
@@ -1528,6 +1547,114 @@ plt.show()
 
 
 
+#### Estimated income by host archetype
+
+Estimated gross listing revenue per host is calculated from listing-level income, then summed across each host’s portfolio. For each listing, estimated bookings equal reviews in the trailing 365 days multiplied by 50%; estimated occupied nights equal bookings multiplied by 3 nights; listing income equals occupied nights multiplied by the quoted nightly price. Only hosts with price and review values for every listing in their portfolio are included, so the host totals are not partial. This applies the requested review-rate and three-night assumptions; Inside Airbnb’s full occupancy model may additionally adjust for minimum stays and caps occupancy at 70%. These values are estimated gross revenue, not profit or personal earnings. [Inside Airbnb data assumptions](https://insideairbnb.com/data-assumptions/). The box shows the median and interquartile range; whiskers use the 1.5×IQR convention, with outlier markers hidden so the central distributions remain readable.
+
+```{python}
+# Estimate listing income from the requested review-rate and average-stay assumptions.
+from matplotlib.ticker import StrMethodFormatter
+
+q2_income_listing_data = q2_listing_analysis.loc[
+    q2_listing_analysis["host_account_size"].isin(q2_account_size_order)
+].copy()
+q2_income_listing_data["estimated_bookings_l365d"] = (
+    q2_income_listing_data["reviews_l365d"] * 0.50
+)
+q2_income_listing_data["estimated_occupied_nights_l365d"] = (
+    q2_income_listing_data["estimated_bookings_l365d"] * 3
+)
+q2_income_listing_data["estimated_listing_income_l365d"] = (
+    q2_income_listing_data["estimated_occupied_nights_l365d"]
+    * q2_income_listing_data["price_per_night_gbp"]
+)
+
+# Sum listing estimates into a host total; retain only complete host portfolios.
+q2_income_by_host = (
+    q2_income_listing_data.groupby("host_id", as_index=False)
+    .agg(
+        portfolio_listing_count=(q2_listing_id, "nunique"),
+        income_listing_count=("estimated_listing_income_l365d", "count"),
+        estimated_host_income_l365d=(
+            "estimated_listing_income_l365d",
+            lambda values: values.sum(min_count=1),
+        ),
+        host_account_size=("host_account_size", "first"),
+    )
+    .merge(
+        q2_host_profiles[["host_id", "host_listing_count"]],
+        on="host_id",
+        how="left",
+        validate="one_to_one",
+    )
+)
+q2_income_by_host["complete_income_portfolio"] = (
+    q2_income_by_host["income_listing_count"].eq(
+        q2_income_by_host["host_listing_count"]
+    )
+    & q2_income_by_host["portfolio_listing_count"].eq(
+        q2_income_by_host["host_listing_count"]
+    )
+    & q2_income_by_host["estimated_host_income_l365d"].notna()
+)
+q2_income_boxplot_data = q2_income_by_host.loc[
+    q2_income_by_host["complete_income_portfolio"]
+    & np.isfinite(q2_income_by_host["estimated_host_income_l365d"])
+].copy()
+
+# Self-check: verify formula arithmetic, complete portfolio coverage and group assignment.
+assert np.isclose(2 * 0.50 * 3 * 100, 300)  # 2 reviews at £100/night -> £300
+np.testing.assert_allclose(
+    q2_income_listing_data["estimated_occupied_nights_l365d"],
+    q2_income_listing_data["reviews_l365d"] * 0.50 * 3,
+    equal_nan=True,
+)
+np.testing.assert_allclose(
+    q2_income_listing_data["estimated_listing_income_l365d"],
+    q2_income_listing_data["estimated_occupied_nights_l365d"]
+    * q2_income_listing_data["price_per_night_gbp"],
+    equal_nan=True,
+)
+assert q2_income_boxplot_data["host_id"].is_unique
+assert q2_income_boxplot_data["portfolio_listing_count"].eq(
+    q2_income_boxplot_data["host_listing_count"]
+).all()
+assert q2_income_boxplot_data["host_account_size"].isin(
+    q2_account_size_order
+).all()
+assert q2_income_boxplot_data["estimated_host_income_l365d"].ge(0).all()
+
+fig, ax = plt.subplots(figsize=(8.5, 5), layout="constrained")
+if not q2_income_boxplot_data.empty:
+    sns.boxplot(
+        data=q2_income_boxplot_data,
+        x="host_account_size",
+        y="estimated_host_income_l365d",
+        order=q2_account_size_order,
+        color=CHART_COLOURS["box"],
+        showfliers=False,
+        ax=ax,
+    )
+    ax.yaxis.set_major_formatter(StrMethodFormatter("£{x:,.0f}"))
+    group_n = q2_income_boxplot_data.groupby("host_account_size").size()
+    ax.set_xticks(
+        range(len(q2_account_size_order)),
+        labels=[
+            f"{archetype}\n(n={group_n.get(archetype, 0):,} hosts)"
+            for archetype in q2_account_size_order
+        ],
+    )
+else:
+    ax.text(0.5, 0.5, "No hosts have complete income data", ha="center", va="center")
+style_chart_axis(
+    ax,
+    title="Estimated trailing-365-day income by host archetype",
+    xlabel="Host archetype",
+    ylabel="Estimated gross listing income per host (£)",
+)
+plt.show()
+```
+
 ### 2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal
 
 #### Hosts with at least two listings by borough
@@ -1587,3 +1714,16 @@ ax.set_title(
 )
 plt.show()
 ```
+
+
+
+
+
+
+
+
+
+
+
+
+
