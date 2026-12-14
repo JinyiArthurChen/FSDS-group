@@ -908,15 +908,14 @@ def read_q2_listings_file(filename, data_date):
 
 ```{python}
 #SETTING DEFINITIONS REQUIRED FOR QUESTION 2
-# Percentile bands are computed from the observed host-level listing counts.
-Q2_HOST_ARCHETYPE_ORDER = [
-    "At/below P90 cutoff",
-    "Above P90 to P95 cutoff",
-    "Above P95 to P99 cutoff",
-    "Above P99 cutoff",
+# Landlord groups are based on unique Airbnb listings per known host.
+Q2_HOST_GROUP_ORDER = [
+    "Single listing",
+    "Multi listing",
 ]
 
 
+# Retain percentile cutoffs for the supplementary threshold-sensitivity summary.
 def q2_host_listing_count_cutoffs(host_profiles):
     return host_profiles["host_listing_count"].quantile(
         [0.90, 0.95, 0.99],
@@ -1024,28 +1023,24 @@ def build_q2_host_profiles(source_listings):
     cutoffs = q2_host_listing_count_cutoffs(host_profiles)
     host_profiles["above_p90_host_proxy"] = host_listing_counts.gt(cutoffs.loc[0.90])
     host_profiles["above_p99_host_proxy"] = host_listing_counts.gt(cutoffs.loc[0.99])
-    host_profiles["host_archetype"] = np.select(
-        [
-            host_listing_counts.le(cutoffs.loc[0.90]),
-            host_listing_counts.le(cutoffs.loc[0.95]),
-            host_listing_counts.le(cutoffs.loc[0.99]),
-        ],
-        Q2_HOST_ARCHETYPE_ORDER[:3],
-        default=Q2_HOST_ARCHETYPE_ORDER[3],
+    host_profiles["host_listing_group"] = np.where(
+        host_listing_counts.eq(1),
+        Q2_HOST_GROUP_ORDER[0],
+        Q2_HOST_GROUP_ORDER[1],
     )
     host_profiles["above_p90_entire_home_listing_count"] = host_profiles[
         "entire_home_listing_count"
     ].where(host_profiles["above_p90_host_proxy"], 0)
 
     host_columns = [
-        "host_id", "host_listing_count", "host_archetype",
+        "host_id", "host_listing_count", "host_listing_group",
         "above_p90_host_proxy", "above_p99_host_proxy",
     ]
     listing_analysis = listing_data.merge(
         host_profiles[host_columns], on="host_id", how="left", validate="many_to_one"
     )
-    listing_analysis["host_archetype"] = listing_analysis[
-        "host_archetype"
+    listing_analysis["host_listing_group"] = listing_analysis[
+        "host_listing_group"
     ].fillna("Unknown host ID")
     proxy_columns = ["above_p90_host_proxy", "above_p99_host_proxy"]
     listing_analysis[proxy_columns] = (
@@ -1124,9 +1119,9 @@ def summarise_q2_threshold_sensitivity(host_profiles):
 
 
 # Summarise host groups while retaining their actual listing-count tiers.
-def summarise_q2_host_archetypes(host_profiles, listing_analysis):
+def summarise_q2_host_groups(host_profiles, listing_analysis):
     summary = (
-        host_profiles.groupby("host_archetype", as_index=False)
+        host_profiles.groupby("host_listing_group", as_index=False)
         .agg(
             hosts=("host_id", "nunique"),
             listings=("host_listing_count", "sum"),
@@ -1144,7 +1139,7 @@ def summarise_q2_host_archetypes(host_profiles, listing_analysis):
             [
                 summary,
                 pd.DataFrame([{
-                    "host_archetype": "Unknown host ID", "hosts": 0,
+                    "host_listing_group": "Unknown host ID", "hosts": 0,
                     "listings": unknown_listing_count,
                     "mean_listings_per_host": np.nan,
                     "median_listings_per_host": np.nan,
@@ -1337,25 +1332,24 @@ q2_listing_analysis["calendar_available_pct"] = (
     )
 )
 
-# Keep host-account size bands mutually exclusive.
-q2_archetype_order = Q2_HOST_ARCHETYPE_ORDER
+# Keep single- and multi-listing host groups mutually exclusive.
+q2_host_group_order = Q2_HOST_GROUP_ORDER
 q2_known_listings = q2_listing_analysis.loc[
-    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+    q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
 ]
-q2_host_counts = q2_host_profiles["host_archetype"].value_counts().reindex(
-    q2_archetype_order, fill_value=0
+q2_host_counts = q2_host_profiles["host_listing_group"].value_counts().reindex(
+    q2_host_group_order, fill_value=0
 )
-q2_listing_counts = q2_known_listings["host_archetype"].value_counts().reindex(
-    q2_archetype_order, fill_value=0
+q2_listing_counts = q2_known_listings["host_listing_group"].value_counts().reindex(
+    q2_host_group_order, fill_value=0
 )
 q2_listing_shares = 100 * q2_listing_counts / len(q2_listing_analysis)
 
 q2_total_listings = len(q2_listing_analysis)
 
-# Apply the report's stated definition: a professional landlord has at least
-# two entire-home listings. The P99 threshold is reported as a high-portfolio subset.
+# Multi-listing landlords are the professional-landlord group in this report.
 q2_professional_host_profiles = q2_host_profiles.loc[
-    q2_host_profiles["entire_home_listing_count"].ge(2)
+    q2_host_profiles["host_listing_count"].ge(2)
 ].copy()
 q2_professional_host_ids = set(q2_professional_host_profiles["host_id"])
 q2_listing_analysis["is_professional_host"] = q2_listing_analysis["host_id"].isin(
@@ -1367,27 +1361,13 @@ q2_listing_analysis["is_professional_entire_home_listing"] = (
 )
 
 q2_single_host_profiles = q2_host_profiles.loc[
-    q2_host_profiles["entire_home_listing_count"].eq(1)
+    q2_host_profiles["host_listing_count"].eq(1)
 ]
 q2_single_host_ids = set(q2_single_host_profiles["host_id"])
 q2_single_host_count = len(q2_single_host_profiles)
 
-q2_hosts_with_entire_homes = q2_host_profiles.loc[
-    q2_host_profiles["entire_home_listing_count"].gt(0)
-]
-q2_commercial_cutoff = int(
-    q2_hosts_with_entire_homes["entire_home_listing_count"].quantile(
-        0.99, interpolation="higher"
-    )
-)
-q2_commercial_host_profiles = q2_host_profiles.loc[
-    q2_host_profiles["entire_home_listing_count"].gt(q2_commercial_cutoff)
-]
-q2_commercial_host_ids = set(q2_commercial_host_profiles["host_id"])
-q2_commercial_host_count = len(q2_commercial_host_profiles)
 q2_multi_host_profiles = q2_host_profiles.loc[
-    q2_host_profiles["entire_home_listing_count"].ge(2)
-    & q2_host_profiles["entire_home_listing_count"].le(q2_commercial_cutoff)
+    q2_host_profiles["host_listing_count"].ge(2)
 ]
 q2_multi_host_ids = set(q2_multi_host_profiles["host_id"])
 q2_multi_host_count = len(q2_multi_host_profiles)
@@ -1401,17 +1381,11 @@ q2_single_entire_home_count = int(
 q2_multi_entire_home_count = int(
     q2_multi_host_profiles["entire_home_listing_count"].sum()
 )
-q2_commercial_entire_home_count = int(
-    q2_commercial_host_profiles["entire_home_listing_count"].sum()
-)
 q2_single_entire_home_share_pct = round(
     100 * q2_single_entire_home_count / q2_total_entire_home_count, 1
 )
 q2_multi_entire_home_share_pct = round(
     100 * q2_multi_entire_home_count / q2_total_entire_home_count, 1
-)
-q2_commercial_entire_home_share_pct = round(
-    100.0 - q2_single_entire_home_share_pct - q2_multi_entire_home_share_pct, 1
 )
 q2_professional_entire_home_count = int(
     q2_listing_analysis["is_professional_entire_home_listing"].sum()
@@ -1459,7 +1433,7 @@ q2_median_per_home_income_pct = (
 
 # Estimate eligibility using the observed calendar ratio and the 70-night let threshold.
 q3_figure7_data = q2_listing_analysis.loc[
-    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+    q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
     & q2_listing_analysis["is_entire_home_listing"]
 ].dropna(subset=["calendar_available_pct"]).copy()
 q3_assessable_listings = q3_figure7_data.loc[
@@ -1481,29 +1455,26 @@ q3_qualifying_host_share = (
 )
 ```
 
-#### [2.1 Defining ‘professional landlords’]{.underline} 
+#### [2.1 Defining single- and multi-listing landlords]{.underline} 
 
-Entire-home listings matter most, as they potentially remove homes from long-term housing supply. This is amplified by the platform’s growing professionalisation, shifting from individual entrepreneurship to a company-driven way of making profit (Ferreri and Sanyal, 2018). Combined, such multi-listing hosts could potentially drive increased rent prices and impact local communities. 
+Entire-home listings matter most, as they potentially remove homes from long-term housing supply. This is amplified by the platform’s growing professionalisation, shifting from individual entrepreneurship to a company-driven way of making profit (Ferreri and Sanyal, 2018). 
 
-**This report thus conservatively defines a ‘professional landlord’ as a [host with two or more entire-home listings]{.underline}.**   
+**This report defines a single-listing landlord as a host with exactly one Airbnb listing, and a multi-listing landlord as a host with two or more Airbnb listings, regardless of room type. Multi-listing landlords are the professional landlords referred to throughout this report.**
 
-Three host archetypes are evident – 
+The two groups are – 
 
-* **Single-listing hosts** (one entire-home listing) – **`{python} f"{q2_single_host_count:,.1f}"`** hosts; **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings
-* **Multi-listing hosts** (two or more entire-home listings, up to the commercial cutoff) – **`{python} f"{q2_multi_host_count:,.1f}"`** hosts; **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings
-* **Commercial operators** (the P99+ subset, above **`{python} f"{q2_commercial_cutoff:.1f}"`** entire-home listings) – **`{python} f"{q2_commercial_host_count:,.1f}"`** hosts; **`{python} f"{q2_commercial_entire_home_share_pct:.1f}"`**% of entire-home listings.
+* **Single listing** (exactly one Airbnb listing) – **`{python} f"{q2_single_host_count:,.1f}"`** landlords; their listings account for **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings.
+* **Multi listing / professional landlords** (two or more Airbnb listings) – **`{python} f"{q2_multi_host_count:,.1f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings.
 
-Reviewing letting activities [(Figure 4)]{.underline}, majority of multi-listing hosts let out their properties for > 90 nights. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from overall housing stock. 
+Reviewing letting activities [(Figure 4)]{.underline} by these two landlord groups helps assess whether multi-listing landlords may have a greater impact through prolonged removal of homes from the housing stock.
 
 ```{python}
-# Host groups and consistent colours across figures
-q2_archetype_order = Q2_HOST_ARCHETYPE_ORDER
+# Single- and multi-listing groups and consistent colours across figures
+q2_host_group_order = Q2_HOST_GROUP_ORDER
 
 Q2_HOST_COLOURS = {
-    "At/below P90 cutoff": "#9ECAE1",
-    "Above P90 to P95 cutoff": "#F28E2B",
-    "Above P95 to P99 cutoff": "#59A14F",
-    "Above P99 cutoff": "#E15759",
+    "Single listing": "#4c78a8",
+    "Multi listing": "#e6864a",
 }
 
 # Find the listing ID column used in this table
@@ -1523,13 +1494,13 @@ q2_listing_data = q2_listing_analysis.drop_duplicates(
 q2_total_listings = q2_listing_data[q2_listing_id].nunique()
 
 q2_plot_data = q2_listing_data.loc[
-    q2_listing_data["host_archetype"].isin(q2_archetype_order)
+    q2_listing_data["host_listing_group"].isin(q2_host_group_order)
 ].copy()
 
-# Count unique hosts and unique listings in each archetype
+# Count unique hosts and unique listings in each landlord group
 q2_host_summary = (
     q2_plot_data
-    .groupby("host_archetype", observed=True)
+    .groupby("host_listing_group", observed=True)
     .agg(
         host_count=("host_id", "nunique"),
         listing_count=(q2_listing_id, "nunique")
@@ -1539,9 +1510,9 @@ q2_host_summary = (
 
 # Keep the categories in the agreed order, including any groups with zero records
 q2_host_summary = pd.merge(
-    pd.DataFrame({"host_archetype": q2_archetype_order}),
+    pd.DataFrame({"host_listing_group": q2_host_group_order}),
     q2_host_summary,
-    on="host_archetype",
+    on="host_listing_group",
     how="left"
 )
 
@@ -1557,20 +1528,18 @@ q2_host_summary["listing_share_percent"] = (
 
 q2_colours = [
     Q2_HOST_COLOURS[group]
-    for group in q2_archetype_order
+    for group in q2_host_group_order
 ]
 
 q2_display_labels = [
-    f"At/below P90\n(≤{q2_p90_cutoff})",
-    f"Above P90 to P95\n({q2_p90_cutoff}–{q2_p95_cutoff}]",
-    f"Above P95 to P99\n({q2_p95_cutoff}–{q2_p99_cutoff}]",
-    f"Above P99\n(>{q2_p99_cutoff})",
+    "Single listing\n(1 Airbnb listing)",
+    "Multi listing\n(2+ Airbnb listings)",
 ]
 
 fig, axes = plt.subplots(1, 2, figsize=(12, 5))
 
 # Panel 1: number of unique hosts
-q2_host_summary.set_index("host_archetype")["host_count"].plot(
+q2_host_summary.set_index("host_listing_group")["host_count"].plot(
     kind="bar",
     color=q2_colours,
     edgecolor="#444444",
@@ -1579,9 +1548,9 @@ q2_host_summary.set_index("host_archetype")["host_count"].plot(
 
 style_chart_axis(
     axes[0],
-    title="Host accounts by listing-count band",
-    xlabel="Host-account size",
-    ylabel="Unique host IDs"
+    title="Landlords by listing group",
+    xlabel="Landlord type",
+    ylabel="Number of landlords"
 )
 axes[0].set_xticklabels(q2_display_labels, rotation=0)
 axes[0].grid(axis="y", alpha=0.25)
@@ -1598,7 +1567,7 @@ for bar in axes[0].patches:
     )
 
 # Panel 2: share of all listings
-q2_host_summary.set_index("host_archetype")["listing_share_percent"].plot(
+q2_host_summary.set_index("host_listing_group")["listing_share_percent"].plot(
     kind="bar",
     color=q2_colours,
     edgecolor="#444444",
@@ -1607,8 +1576,8 @@ q2_host_summary.set_index("host_archetype")["listing_share_percent"].plot(
 
 style_chart_axis(
     axes[1],
-    title="Share of listings by host-account size",
-    xlabel="Host-account size",
+    title="Share of listings by landlord type",
+    xlabel="Landlord type",
     ylabel="Listings (% of all listings)"
 )
 axes[1].set_xticklabels(q2_display_labels, rotation=0)
@@ -1625,7 +1594,7 @@ for bar in axes[1].patches:
         va="bottom"
     )
 
-fig.suptitle("Host archetypes and listing share")
+fig.suptitle("Single- and multi-listing landlords")
 plt.tight_layout()
 plt.show()
 ```
@@ -1633,7 +1602,7 @@ plt.show()
 ```{python}
 fig, axes = plt.subplots(1, 3, figsize=(18, 6), layout="constrained")
 plot_data = q2_listing_analysis.loc[
-    q2_listing_analysis["host_archetype"].isin(q2_archetype_order)
+    q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
 ].copy()
 
 panels = [
@@ -1643,11 +1612,11 @@ panels = [
 ]
 for ax, (column, ylabel) in zip(axes, panels):
     sns.boxplot(
-        data=plot_data, x="host_archetype", y=column,
-        order=q2_archetype_order, showfliers=False,
+        data=plot_data, x="host_listing_group", y=column,
+        order=q2_host_group_order, showfliers=False,
         color=CHART_COLOURS["box"], ax=ax,
     )
-    style_chart_axis(ax, xlabel="Host archetype", ylabel=ylabel)
+    style_chart_axis(ax, xlabel="Landlord type", ylabel=ylabel)
     ax.set_xticks(
         range(len(q2_display_labels)), labels=q2_display_labels, rotation=0, ha="center",
         fontsize=CHART_FONT_SIZE,
@@ -1655,13 +1624,13 @@ for ax, (column, ylabel) in zip(axes, panels):
     if column == "reviews_l365d":
         ax.set_yscale("symlog", linthresh=1)
 fig.suptitle(
-    "Figure 4:Occupancy patterns by host archetype",
+    "Figure 4: Occupancy patterns by landlord type",
     fontsize=CHART_FONT_SIZE,
 )
 plt.show()
 ```
 
-The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (Mayor of London, 2023a). Yet, the median estimated gross revenue per entire-home listing held by such ‘professional landlords’ equals **`{python} f"{q2_median_per_home_income_pct:.1f}"`**% of London’s annual median gross pay [(Figure 5)]{.underline}. This is well beyond the intended “extra income”, suggesting entrepreneurial activities instead of occasional lets. Hence, the conservative estimate of ‘professional landlords’ is further supported.
+The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (Mayor of London, 2023a). Yet, the median estimated gross revenue per entire-home listing held by multi-listing (professional) landlords equals **`{python} f"{q2_median_per_home_income_pct:.1f}"`**% of London’s annual median gross pay [(Figure 5)]{.underline}. This is well beyond the intended “extra income”, suggesting entrepreneurial activities instead of occasional lets. Hence, the conservative estimate of multi-listing landlords is further supported.
 
 ```{python}
 fig, ax = plt.subplots(figsize=(12, 6), layout="constrained")
@@ -1697,7 +1666,7 @@ else:
     ax.text(0.5, 0.5, "No positive revenue estimates for this group", ha="center", va="center")
 style_chart_axis(
     ax,
-    title="Estimated gross revenue per entire-home listing held by professional hosts",
+    title="Estimated gross revenue per entire-home listing held by multi-listing landlords",
     xlabel="Trailing-365-day gross revenue per entire-home listing (£, log scale)",
     ylabel="Number of hosts",
 )
@@ -1707,7 +1676,7 @@ plt.show()
 
 #### [2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal]{.underline}
 
-Using this definition, **`{python} f"{q2_professional_entire_home_count:,.1f}"`** properties, or **`{python} f"{q2_professional_entire_home_share_pct:.1f}"`**% of all entire-home listings will be affected, particularly by increased council tax. These are largely located in `{python} q2_professional_borough_text` [(Figure 6)]{.underline}, not necessarily in all areas of largest Airbnb listing growth (Section 1).
+Using this definition, **`{python} f"{q2_professional_entire_home_count:,.1f}"`** entire-home listings held by multi-listing (professional) landlords, or **`{python} f"{q2_professional_entire_home_share_pct:.1f}"`**% of all entire-home listings, could be affected, particularly by increased council tax. These listings are largely located in `{python} q2_professional_borough_text` [(Figure 6)]{.underline}, not necessarily in all areas of largest Airbnb listing growth (Section 1).
 
 ```{python}
 q2_listing_analysis["area_key"] = normalise_area(q2_listing_analysis["borough"])
@@ -1739,54 +1708,27 @@ plot_borough_choropleth(
     ax, q2_borough_map, "professional_share_pct", inner_london_outline,
     cmap="OrRd", legend=True,
     legend_kwds={
-        "label": "Entire-home listings held by 2+ entire-home hosts (% of all listings)"
+        "label": "Entire-home listings held by multi-listing landlords (% of all listings)"
     },
     missing_kwds={"color": "#dddddd", "label": "No listings / no data"},
 )
 ax.set_title(
-    "Entire-home listings held by multi-listing hosts by London borough",
+    "Entire-home listings held by multi-listing landlords by London borough",
     fontsize=CHART_FONT_SIZE,
     pad=14,
 )
 plt.show()
 ```
 
-```{python}
-impact_counts = [
-    q2_professional_entire_home_count,
-    q2_professional_listing_count,
-]
-impact_shares = [100 * count / q2_total_listings for count in impact_counts]
-impact_labels = [
-    "Entire-home listings held by hosts with 2+ entire-home listings",
-    "All listings held by hosts with 2+ entire-home listings",
-]
-
-fig, ax = plt.subplots(figsize=(11, 6), layout="constrained")
-bars = ax.barh(impact_labels, impact_shares, color=["#d1495b", "#e9a23b"])
-for bar, count, share in zip(bars, impact_counts, impact_shares):
-    ax.text(
-        bar.get_width() + 0.5, bar.get_y() + bar.get_height() / 2,
-        f"{count:,} listings ({share:.1f}%)", ha="left", va="center",
-    )
-ax.set(
-    title="Listings held by hosts with two or more entire-home listings",
-    xlabel="Share of all unique listings (%)", ylabel="",
-)
-ax.set_xlim(0, max(impact_shares, default=0) * 1.4 + 1)
-plt.show()
-```
-
-
 ## Question 3
 ```{python}
-# FIGURE 7: Calendar availability by host archetype
+# FIGURE 7: Calendar availability by landlord type
 fig, ax = plt.subplots(figsize=(12, 6), layout="constrained")
 sns.boxplot(
     data=q3_figure7_data,
-    x="host_archetype",
+    x="host_listing_group",
     y="calendar_available_pct",
-    order=q2_archetype_order,
+    order=q2_host_group_order,
     showfliers=False,
     color=CHART_COLOURS["box"],
     ax=ax,
@@ -1807,8 +1749,8 @@ ax.set_xticks(
 ax.set_ylim(0, 100)
 style_chart_axis(
     ax,
-    title="Figure 7. Calendar availability by host archetype",
-    xlabel="Host archetype",
+    title="Figure 7. Calendar availability by landlord type",
+    xlabel="Landlord type",
     ylabel="Available days (%)",
 )
 ax.legend(frameon=False)
