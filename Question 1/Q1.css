@@ -1,0 +1,8 @@
+/* Make each report figure fill the available text column without stretching. */
+.cell-output-display img {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  margin-inline: auto;
+}

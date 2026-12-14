@@ -9,6 +9,7 @@ execute:
   freeze: true
 format:
   html:
+    css: Q1.css
     code-copy: true
     code-link: true
     toc: true
@@ -606,7 +607,7 @@ listing_bins += list(range(3_000, upper_edge + 1, 1_000))
 listing_cmap = plt.get_cmap(LISTINGS_MAP_COLOUR, len(listing_bins) - 1)
 listing_norm = BoundaryNorm(listing_bins, listing_cmap.N)
 
-fig, axes = plt.subplots(2, 3, figsize=(13, 8), layout="constrained")
+fig, axes = plt.subplots(2, 3, figsize=(13, 8))
 axes = axes.ravel()
 
 # Plot a choropleth map for each annual snapshot
@@ -646,16 +647,20 @@ if colour_ticks[-1] != upper_edge:
 colourbar = fig.colorbar(
     colour_scale, ax=axes.tolist(), orientation="horizontal",
     ticks=colour_ticks, format="{x:,.0f}", spacing="proportional",
-    shrink=0.72, aspect=45, pad=0.045, drawedges=True,
+    shrink=0.72, aspect=45, pad=0.15, drawedges=True,
 )
-colourbar.set_label("Number of Airbnb listings", fontsize=CHART_FONT_SIZE, labelpad=7)
+colourbar.set_label("Number of Airbnb listings", fontsize=CHART_FONT_SIZE - 0.5, labelpad=7)
+colourbar.ax.xaxis.set_label_position("bottom")
 colourbar.ax.tick_params(labelsize=CHART_FONT_SIZE, length=3, width=0.6, color="0.4")
 colourbar.outline.set_visible(False)
 colourbar.dividers.set_color("white")
 colourbar.dividers.set_linewidth(0.5)
 fig.suptitle("Figure 1: Increase in Airbnb listings across London boroughs\nbetween 2022 and 2026",
 fontsize=CHART_FONT_SIZE,
-y=1.08)
+y=0.98)
+fig.subplots_adjust(bottom=0.22, top=0.88)
+colourbar.ax.set_position(colourbar.ax.get_position().translated(0, -0.035))
+fig.text(0.5, 0.045, "Data source: Airbnb listings from InsideAirbnb", ha="center", va="bottom", fontsize=CHART_FONT_SIZE - 0.5, color="0.55")
 plt.show()
 ```
 
@@ -677,7 +682,7 @@ london_net_per_1000 = 1000 * net_listings.sum() / base_dwellings.sum()
 ```
 
 ```{python}
-fig, ax = plt.subplots(figsize=(16, 8), layout="constrained")
+fig, ax = plt.subplots(figsize=(16, 8))
 growth_comparison = growth_comparison.sort_values("net_per_1000", ascending=False)
 growth_area_colours = dict(zip(
     ["Inner London", "Outer London"],
@@ -721,6 +726,8 @@ ax.legend(
     bbox_to_anchor=(1.02, 1),
     frameon=False,
 )
+fig.text(0.5, -0.07, "Data source: Housing stock data from Ministry of Housing, Communities and Local Government", ha="center", va="bottom", fontsize=CHART_FONT_SIZE - 0.5, color="0.55")
+fig.subplots_adjust(bottom=0.30, right=0.82, top=0.90)
 plt.show()
 ```
 
@@ -1539,15 +1546,14 @@ Two host archetypes are evident [(Figure 4)]{.underline} –
 * **Multi-listing hosts / professional landlords** (two or more Airbnb listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, potentially indicating commercial intermediaries managing properties for others or across multiple Airbnb accounts.
 
 ```{python}
-# Single- and multi-listing groups and consistent colours across figures
+# Single- and multi-listing groups and consistent colours across figures.
 q2_host_group_order = Q2_HOST_GROUP_ORDER
-
 Q2_HOST_COLOURS = {
     "Single listing": "#4c78a8",
     "Multi listing": "#e6864a",
 }
 
-# Find the listing ID column used in this table
+# Find the listing ID column and count each unique listing once.
 if "id" in q2_listing_analysis.columns:
     q2_listing_id = "id"
 elif "listing_id" in q2_listing_analysis.columns:
@@ -1555,150 +1561,139 @@ elif "listing_id" in q2_listing_analysis.columns:
 else:
     raise KeyError("q2_listing_analysis must contain 'id' or 'listing_id'")
 
-# Keep one row per listing
 q2_listing_data = q2_listing_analysis.drop_duplicates(
     subset=[q2_listing_id]
 ).copy()
-
-# Use all listings in this table as the share denominator
 q2_total_listings = q2_listing_data[q2_listing_id].nunique()
-
 q2_plot_data = q2_listing_data.loc[
     q2_listing_data["host_listing_group"].isin(q2_host_group_order)
 ].copy()
 
-# Count unique hosts and unique listings in each landlord group
+# Preserve the bar-chart counts and listing shares.
 q2_host_summary = (
-    q2_plot_data
-    .groupby("host_listing_group", observed=True)
+    q2_plot_data.groupby("host_listing_group", observed=True)
     .agg(
         host_count=("host_id", "nunique"),
-        listing_count=(q2_listing_id, "nunique")
+        listing_count=(q2_listing_id, "nunique"),
     )
+    .reindex(q2_host_group_order)
+    .fillna(0)
+    .rename_axis("host_listing_group")
     .reset_index()
 )
-
-# Keep the categories in the agreed order, including any groups with zero records
-q2_host_summary = pd.merge(
-    pd.DataFrame({"host_listing_group": q2_host_group_order}),
-    q2_host_summary,
-    on="host_listing_group",
-    how="left"
-)
-
 q2_host_summary[["host_count", "listing_count"]] = (
-    q2_host_summary[["host_count", "listing_count"]]
-    .fillna(0)
-    .astype(int)
+    q2_host_summary[["host_count", "listing_count"]].astype(int)
 )
-
+q2_host_summary["host_share_percent"] = (
+    100 * q2_host_summary["host_count"] / q2_host_summary["host_count"].sum()
+)
 q2_host_summary["listing_share_percent"] = (
     100 * q2_host_summary["listing_count"] / q2_total_listings
 )
 
-q2_colours = [
-    Q2_HOST_COLOURS[group]
-    for group in q2_host_group_order
-]
+# Draw the same group data as two rows of value-labelled bubbles.
+from matplotlib.colors import LinearSegmentedColormap, Normalize
 
 q2_display_labels = [
     "Single listing\n(1 Airbnb listing)",
     "Multi listing\n(2+ Airbnb listings)",
 ]
+q2_bubble_positions = [0, 2.5]
+q2_metric_rows = [
+    ("host_count", "Number of landlords", 1, "count"),
+    ("listing_share_percent", "Listings (% of all listings)", 0, "percent"),
+]
+q2_bubble_cmaps = {
+    "Single listing": LinearSegmentedColormap.from_list(
+        "single_listing_blue", ["#dcebf5", Q2_HOST_COLOURS["Single listing"]]
+    ),
+    "Multi listing": LinearSegmentedColormap.from_list(
+        "multi_listing_orange", ["#f8e2d2", Q2_HOST_COLOURS["Multi listing"]]
+    ),
+}
 
-fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+fig, ax = plt.subplots(figsize=(11, 6), layout="constrained")
+for metric, row_label, y, value_format in q2_metric_rows:
+    row_max = float(q2_host_summary[metric].max())
+    for x, group in zip(q2_bubble_positions, q2_host_group_order):
+        value = float(
+            q2_host_summary.loc[
+                q2_host_summary["host_listing_group"].eq(group), metric
+            ].iloc[0]
+        )
+        relative_value = value / row_max if row_max else 0
+        bubble_size = 16000 * relative_value
+        ax.scatter(
+            x, y,
+            s=bubble_size,
+            color=q2_bubble_cmaps[group](relative_value),
+            edgecolors="none",
+            zorder=2,
+        )
+        label = f"{value:,.0f}" if value_format == "count" else f"{value:.1f}%"
+        ax.text(
+            x, y, label,
+            ha="center", va="center",
+            fontsize=13, fontweight="bold", color="#333333",
+            zorder=3,
+        )
 
-# Panel 1: number of unique hosts
-q2_host_summary.set_index("host_listing_group")["host_count"].plot(
-    kind="bar",
-    color=q2_colours,
-    edgecolor="#444444",
-    ax=axes[0]
+for row_label, y in [
+    ("Number of landlords", 1),
+    ("Listings (% of all listings)", 0),
+]:
+    ax.text(-2.45, y, row_label, ha="left", va="center", fontsize=13)
+
+ax.set_xticks(q2_bubble_positions, labels=q2_display_labels, fontsize=12)
+ax.set_xlim(-2.55, 3.6)
+ax.set_ylim(-0.65, 1.65)
+ax.set_yticks([])
+ax.tick_params(axis="x", length=0, pad=14)
+ax.grid(False)
+for spine in ax.spines.values():
+    spine.set_visible(False)
+fig.suptitle(
+    "Figure 4: Proportion of single-listing and multi-listing hosts",
+    fontsize=CHART_FONT_SIZE,
 )
-
-style_chart_axis(
-    axes[0],
-    title="Landlords by listing group",
-    xlabel="Landlord type",
-    ylabel="Number of landlords"
-)
-axes[0].set_xticklabels(q2_display_labels, rotation=0)
-axes[0].grid(axis="y", alpha=0.25)
-axes[0].set_axisbelow(True)
-
-for bar in axes[0].patches:
-    height = bar.get_height()
-    axes[0].text(
-        bar.get_x() + bar.get_width() / 2,
-        height,
-        f"{height:,.0f}",
-        ha="center",
-        va="bottom"
-    )
-
-# Panel 2: share of all listings
-q2_host_summary.set_index("host_listing_group")["listing_share_percent"].plot(
-    kind="bar",
-    color=q2_colours,
-    edgecolor="#444444",
-    ax=axes[1]
-)
-
-style_chart_axis(
-    axes[1],
-    title="Share of listings by landlord type",
-    xlabel="Landlord type",
-    ylabel="Listings (% of all listings)"
-)
-axes[1].set_xticklabels(q2_display_labels, rotation=0)
-axes[1].grid(axis="y", alpha=0.25)
-axes[1].set_axisbelow(True)
-
-for bar in axes[1].patches:
-    height = bar.get_height()
-    axes[1].text(
-        bar.get_x() + bar.get_width() / 2,
-        height,
-        f"{height:.1f}%",
-        ha="center",
-        va="bottom"
-    )
-
-fig.suptitle("Figure 4:Proportion of single-listing and multi-listing hosts")
-plt.tight_layout()
 plt.show()
 ```
 
 Reviewing letting activities [(Figure 5)]{.underline}, **`{python} f"{q2_multi_hosts_over_90_share_pct:.1f}"`**% of multi-listing hosts have at least one listing with estimated occupancy above 90 nights. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from the overall housing stock.
 
 ```{python}
-fig, axes = plt.subplots(1, 3, figsize=(18, 6), layout="constrained")
 plot_data = q2_listing_analysis.loc[
     q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
-].copy()
+].dropna(subset=["estimated_occupancy_l365d"]).copy()
 
-panels = [
-    ("estimated_occupancy_l365d", "Estimated occupied nights (past year)"),
-    ("reviews_l365d", "Reviews in the last 365 days (count)"),
-    ("calendar_available_pct", "Available calendar dates in next year (%)"),
-]
-for ax, (column, ylabel) in zip(axes, panels):
-    sns.boxplot(
-        data=plot_data, x="host_listing_group", y=column,
-        order=q2_host_group_order, showfliers=False,
-        color=CHART_COLOURS["box"], ax=ax,
-    )
-    style_chart_axis(ax, xlabel="Landlord type", ylabel=ylabel)
-    ax.set_xticks(
-        range(len(q2_display_labels)), labels=q2_display_labels, rotation=0, ha="center",
-        fontsize=CHART_FONT_SIZE,
-    )
-    if column == "reviews_l365d":
-        ax.set_yscale("symlog", linthresh=1)
+fig, ax = plt.subplots(figsize=(8, 6))
+sns.boxplot(
+    data=plot_data,
+    x="host_listing_group",
+    y="estimated_occupancy_l365d",
+    order=q2_host_group_order,
+    showfliers=False,
+    color=CHART_COLOURS["box"],
+    ax=ax,
+)
+style_chart_axis(
+    ax,
+    xlabel="Landlord type",
+    ylabel="Estimated occupied nights (past year)",
+)
+ax.set_xticks(
+    range(len(q2_display_labels)),
+    labels=q2_display_labels,
+    rotation=0,
+    ha="center",
+    fontsize=CHART_FONT_SIZE,
+)
 fig.suptitle(
     "Figure 5: Occupancy patterns by host archetype",
     fontsize=CHART_FONT_SIZE,
 )
+fig.text(0.5, 0.05, "Note: Estimated occupancy based on Airbnb's occupancy model", ha="center", va="bottom", fontsize=CHART_FONT_SIZE - 0.5, color="0.55")
+fig.subplots_adjust(bottom=0.24, top=0.88)
 plt.show()
 ```
 
@@ -1712,7 +1707,7 @@ income_plot_data["occupied_night_band"] = np.where(
 )
 occupied_night_order = ["≤90 nights", ">90 nights"]
 
-fig, ax = plt.subplots(figsize=(12, 7), layout="constrained")
+fig, ax = plt.subplots(figsize=(12, 7))
 sns.boxplot(
     data=income_plot_data,
     x="host_listing_group",
@@ -1752,6 +1747,8 @@ style_chart_axis(
 )
 ax.axhline(LONDON_ANNUAL_MEDIAN_INCOME_GBP, ls="--", color="0.3", label=f"Annual benchmark (£{LONDON_ANNUAL_MEDIAN_INCOME_GBP:,})")
 ax.legend(title="Highest listing occupancy per host", frameon=False)
+fig.text(0.5, 0.03, "Data source: Annual median income from Office for National Statistics", ha="center", va="bottom", fontsize=CHART_FONT_SIZE - 0.5, color="0.55")
+fig.subplots_adjust(bottom=0.18, top=0.90)
 plt.show()
 ```
 
@@ -1907,4 +1904,21 @@ Listings data can only be treated as best-available estimates, as –
 
  Data cleaning procedures have mitigated these issues where possible. Hence, while the report may remain inconclusive given the current data limitations, it gives a top-line sense on the spatial pattern of findings that could provide potential policy directions.   
 
- # References
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
