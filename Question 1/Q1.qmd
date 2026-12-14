@@ -103,6 +103,7 @@ from urllib.request import urlopen
 import geopandas as gpd
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm
+from matplotlib.patches import Patch
 import pandas as pd
 import numpy as np
 import seaborn as sns
@@ -295,8 +296,12 @@ def read_housing_stock(workbook, year):
     area_index = headers[headers.eq("area")].index[0]
     total_index = headers[headers.eq("total")].index[0]
 
-    stock = raw.iloc[header_row + 1 :, [area_index, total_index]].copy()
-    stock.columns = ["borough", "housing_stock"]
+    # Table 100 uses E09 for London in both years. E06 covers other authorities.
+    code_index = next(i for i in headers.index if "ons code" in str(headers[i]).replace("\n", " ") and "old" not in str(headers[i]))
+    stock = raw.iloc[header_row + 1 :, [code_index, area_index, total_index]].copy()
+    stock.columns = ["ons_code", "borough", "housing_stock"]
+    stock["ons_code"] = stock["ons_code"].astype("string").str.strip()
+    stock = stock.loc[stock["ons_code"].str.fullmatch(r"E09\d{6}", na=False)].copy()
     stock["borough"] = stock["borough"].astype("string").str.strip()
     stock["area_key"] = normalise_area(stock["borough"])
     stock["housing_stock"] = pd.to_numeric(
@@ -465,10 +470,16 @@ housing_stock = pd.concat(
     [read_housing_stock(housing_workbook, year) for year in (2022, 2025)],
     ignore_index=True,)
 
-# Keep one housing stock record per London borough and year
-housing_stock = housing_stock.loc[
-    housing_stock["area_key"].isin(london_area_keys)
-].drop_duplicates(["year", "area_key"])
+# Match boundary names once, then join both stock years by London authority code.
+borough_codes = housing_stock.loc[housing_stock["year"].eq(2022), ["area_key", "ons_code"]]
+borough_lookup = borough_boundaries[["area_key"]].merge(
+    borough_codes, on="area_key", how="left", validate="one_to_one"
+)
+if borough_lookup["ons_code"].nunique() != 33:
+    raise ValueError("Expected 33 distinct London authority codes.")
+housing_stock = housing_stock.drop(columns="area_key").merge(
+    borough_lookup[["ons_code", "area_key"]], on="ons_code", validate="many_to_one"
+)
 ```
 
 ```{python}
@@ -501,22 +512,27 @@ q1_inline_housing_counts = (
     housing_stock.pivot(index="area_key", columns="year", values="housing_stock")
     .reindex(index=borough_boundaries["area_key"], columns=[2022, 2025])
 )
+# Check both endpoints for every London borough before dividing.
+for counts, end_year in [(q1_inline_listing_counts, 2026), (q1_inline_housing_counts, 2025)]:
+    values = counts[[2022, end_year]]
+    if len(values) != 33 or values.isna().any().any() or values[2022].le(0).any():
+        raise ValueError("Check the 33 London boroughs and their baseline counts.")
+
 q1_inline_listing_growth = percentage_growth(
     q1_inline_listing_counts[2022], q1_inline_listing_counts[2026]
 )
 q1_inline_housing_growth = percentage_growth(
     q1_inline_housing_counts[2022], q1_inline_housing_counts[2025]
 )
+# The ratio is undefined when housing growth is zero.
 q1_inline_growth_ratio = q1_inline_listing_growth / q1_inline_housing_growth.where(
     q1_inline_housing_growth.ne(0)
 )
-q1_outpacing_housing = q1_inline_listing_growth.gt(q1_inline_housing_growth)
 q1_top_growth_areas = (
     pd.DataFrame({
         "borough": borough_boundaries.set_index("area_key")["borough"],
         "growth_ratio": q1_inline_growth_ratio,
     })
-    .loc[q1_outpacing_housing]
     .dropna(subset=["growth_ratio"])
     .nlargest(5, "growth_ratio")
 )
@@ -650,88 +666,61 @@ Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_g
 * As of 2026, Airbnb listings were equivalent to **`{python} f"{q1_inner_listing_stock_pct:.1f}"`**% of housing stock in inner London boroughs, against **`{python} f"{q1_outer_listing_stock_pct:.1f}"`**% in outer London boroughs.
 
 ```{python}
-# FIGURE 2: Airbnb listing growth (2022-2026) compared to housing-stock growth (2022-2025)
+# Figure 2 measures net change against the 2022 dwelling stock.
+growth_comparison = borough_boundaries.set_index("area_key")[["borough", "london_area"]].copy()
+net_listings = q1_inline_listing_counts[2026] - q1_inline_listing_counts[2022]
+base_dwellings = q1_inline_housing_counts[2022]
+growth_comparison["net_per_1000"] = 1000 * net_listings / base_dwellings
+# Use London totals so larger boroughs receive their correct weight.
+london_net_per_1000 = 1000 * net_listings.sum() / base_dwellings.sum()
 
-# Aggregate each metric by local authority, then join both to the same borough boundaries.
-listing_counts = (
-    yearly_borough.pivot(index="area_key", columns="year", values="listings")
-    .reindex(index=borough_boundaries["area_key"], columns=[2022, 2026])
-    .fillna(0)
-    .rename(columns={2022: "listings_2022", 2026: "listings_2026"})
-    .rename_axis("area_key")
-    .reset_index()
-)
-housing_counts = (
-    housing_stock.pivot(index="area_key", columns="year", values="housing_stock")
-    .reindex(columns=[2022, 2025])
-    .rename(columns={2022: "housing_2022", 2025: "housing_2025"})
-    .rename_axis("area_key")
-    .reset_index()
-)
-growth_comparison = (
-    borough_boundaries[["area_key", "borough", "london_area"]]
-    .merge(listing_counts, on="area_key", how="left", validate="one_to_one")
-    .merge(housing_counts, on="area_key", how="left", validate="one_to_one")
-)
-
-# Calculate listing growth from 2022 to 2026 and housing-stock growth from 2022 to 2025.
-growth_comparison["Airbnb listings"] = percentage_growth(
-    growth_comparison["listings_2022"], growth_comparison["listings_2026"]
-)
-growth_comparison["Housing stock"] = percentage_growth(
-    growth_comparison["housing_2022"], growth_comparison["housing_2025"]
-)
-
-# The ratio is undefined only when housing-stock growth is zero.
-housing_growth = growth_comparison["Housing stock"]
-growth_comparison["growth_ratio"] = (
-    growth_comparison["Airbnb listings"] / housing_growth.where(housing_growth.ne(0))
-)
 ```
 
 ```{python}
 fig, ax = plt.subplots(figsize=(16, 8), layout="constrained")
-
-# Keep both London areas together, with a gap between the groups.
-offset = 0
-borough_positions = []
-borough_labels = []
-for london_area, colour in zip(["Inner London", "Outer London"], GROWTH_COLOURS):
-    area_data = (
-        growth_comparison.loc[growth_comparison["london_area"].eq(london_area)]
-        .dropna(subset=["growth_ratio"])
-        .sort_values("growth_ratio", ascending=True)
-    )
-    positions = range(offset, offset + len(area_data))
-    bars = ax.bar(
-        positions,
-        area_data["growth_ratio"],
-        color=colour,
-        label=london_area,
-        **BAR_STYLE,
-    )
-    ax.bar_label(
-        bars,
-        labels=[f"{value:.1f}×" for value in area_data["growth_ratio"]],
-        padding=3,
-        fontsize=9,
-        rotation=90,
-    )
-    borough_positions.extend(positions)
-    borough_labels.extend(area_data["borough"])
-    offset += len(area_data) + 1
-
-ax.set_xticks(borough_positions, borough_labels, rotation=90, ha="center")
-ax.axhline(0, color=plt.rcParams["axes.edgecolor"], linewidth=plt.rcParams["axes.linewidth"])
-ax.yaxis.set_major_formatter("{x:g}×")
-style_chart_axis(
-    ax,
-    title="Figure 2. Proportion of Airbnb listing growth (2022 to 2026) relative to housing-stock growth (2022 to 2025)",
-    xlabel="Borough",
-    ylabel="Listing growth (2022-2026) as a ratio of housing-stock growth (2022-2025)",
-    grid_axis="y",
+growth_comparison = growth_comparison.sort_values("net_per_1000", ascending=False)
+growth_area_colours = dict(zip(
+    ["Inner London", "Outer London"],
+    GROWTH_COLOURS,
+))
+positions = np.arange(len(growth_comparison))
+bars = ax.bar(
+    positions,
+    growth_comparison["net_per_1000"],
+    color=growth_comparison["london_area"].map(growth_area_colours),
+    **BAR_STYLE,
 )
-ax.legend(frameon=False)
+ax.bar_label(bars, fmt="%.1f", padding=4, fontsize=10)
+ax.set_xticks(positions, growth_comparison["borough"], rotation=90)
+ax.margins(x=0.015, y=0.13)
+ax.axhline(0, color="0.3", linewidth=0.8)
+style_chart_axis(
+    ax, title="Figure 2. Net change in Airbnb listings, 2022–2026, per 1,000 dwellings in 2022",
+    ylabel="Net listings per 1,000 dwellings",
+)
+london_average_line = ax.axhline(
+    london_net_per_1000,
+    color="0.35",
+    ls="--",
+    lw=1.3,
+    zorder=0.8,
+    label=f"London overall ({london_net_per_1000:.2f})",
+)
+growth_legend_handles = [
+    Patch(
+        facecolor=growth_area_colours[area],
+        edgecolor=BAR_STYLE["edgecolor"],
+        linewidth=BAR_STYLE["linewidth"],
+        label=area,
+    )
+    for area in ["Inner London", "Outer London"]
+]
+ax.legend(
+    handles=[*growth_legend_handles, london_average_line],
+    loc="upper left",
+    bbox_to_anchor=(1.02, 1),
+    frameon=False,
+)
 plt.show()
 ```
 
@@ -798,7 +787,12 @@ if ratio_breaks:
 
     plot_borough_choropleth(
         ax, listing_stock_ratio, "ratio_class", inner_london_outline,
-        legend=True, legend_kwds={"title": "Listings as % of housing stock", "loc": "lower left"},
+        legend=True,
+        legend_kwds={
+            "title": "Listings as % of housing stock",
+            "loc": "center left",
+            "bbox_to_anchor": (1.02, 0.5),
+        },
         missing_kwds={"color": "#dddddd", "label": "No data"},
     )
     class_labels = [f"≤ {ratio_breaks[0]:.1f}%"]
@@ -878,7 +872,8 @@ However, additional work is required to untangle the complexities of regulatory 
 Q2_SOURCE_COLUMNS = [
     "id", "host_id",
     "neighbourhood_cleansed", "room_type",
-    "price", "estimated_occupancy_l365d", "estimated_revenue_l365d",
+    "price", "price_quote_price_per_night", "price_quote_raw",
+    "estimated_occupancy_l365d", "estimated_revenue_l365d",
 ]
 # Convert the two numeric measures; text that cannot be read as a number becomes missing.
 Q2_NUMERIC_COLUMNS = ["estimated_occupancy_l365d", "estimated_revenue_l365d"]
@@ -911,10 +906,20 @@ def read_q2_listings_file(filename, data_date):
     # Convert occupancy and revenue to numbers; unparseable values are left blank.
     for column in Q2_NUMERIC_COLUMNS:
         q2[column] = pd.to_numeric(q2[column], errors="coerce")
-    q2["price"] = pd.to_numeric(
-        q2["price"].str.replace(r"[$£€,]", "", regex=True),
+
+    local_price = pd.to_numeric(
+        q2["price"].astype("string").str.replace(r"[$£,]", "", regex=True),
         errors="coerce",
     )
+    nightly_quote = pd.to_numeric(q2["price_quote_price_per_night"], errors="coerce")
+    currency = q2["price_quote_raw"].astype("string").str.extract(
+        r'"currency"\s*:\s*"([A-Z]{3})"', expand=False
+    )
+    if (currency.notna() & currency.ne("GBP") & (nightly_quote.notna() | local_price.notna())).any():
+        raise ValueError("Non-GBP price detected. Check the exchange rate before calculating revenue.")
+    # Use the London local price when a verified nightly quote is unavailable.
+    q2["price_per_night_gbp"] = nightly_quote.where(currency.eq("GBP")).fillna(local_price)
+    q2 = q2.drop(columns=["price_quote_raw", "price_quote_price_per_night"])
     q2["data_date"] = data_date
     return q2
 ```
@@ -926,9 +931,10 @@ Q2_HOST_GROUP_ORDER = [
     "Single listing",
     "Multi listing",
 ]
-Q2_BOOKING_RATE_PER_REVIEW = 0.5
+Q2_REVIEW_RATE = 0.5  # Fraction of bookings that receive a review
 Q2_AVERAGE_NIGHTS_PER_BOOKING = 3
 Q2_OCCUPIED_NIGHTS_CUTOFF = 90
+# Use the annual comparison benchmark specified in the report.
 LONDON_ANNUAL_MEDIAN_INCOME_GBP = 40_911
 
 
@@ -1345,32 +1351,19 @@ q2_calendar = (
 q2_listing_analysis["reviews_l365d"] = (
     q2_listing_analysis["listing_id"].map(q2_review_counts).fillna(0)
 )
+# Infer bookings from the share reviewed and cap nights per listing.
 q2_listing_analysis["estimated_bookings_l365d"] = (
-    q2_listing_analysis["reviews_l365d"] * Q2_BOOKING_RATE_PER_REVIEW
+    q2_listing_analysis["reviews_l365d"] / Q2_REVIEW_RATE
 )
 q2_listing_analysis["review_estimated_occupied_nights_l365d"] = (
-    q2_listing_analysis["estimated_bookings_l365d"]
-    * Q2_AVERAGE_NIGHTS_PER_BOOKING
-)
+    q2_listing_analysis["estimated_bookings_l365d"] * Q2_AVERAGE_NIGHTS_PER_BOOKING
+).clip(upper=365)
+# Annual gross revenue = occupied nights × quoted price per night in GBP.
+price_per_night_gbp = q2_listing_analysis["price_per_night_gbp"]
 q2_listing_analysis["estimated_income_l365d"] = (
     q2_listing_analysis["review_estimated_occupied_nights_l365d"]
-    * q2_listing_analysis["price"]
+    * price_per_night_gbp.where(price_per_night_gbp.gt(0))
 )
-q2_listing_analysis["occupied_night_band"] = pd.Series(
-    pd.NA, index=q2_listing_analysis.index, dtype="string"
-)
-q2_listing_analysis.loc[
-    q2_listing_analysis["estimated_occupancy_l365d"].gt(
-        Q2_OCCUPIED_NIGHTS_CUTOFF
-    ),
-    "occupied_night_band",
-] = ">90 nights"
-q2_listing_analysis.loc[
-    q2_listing_analysis["estimated_occupancy_l365d"].le(
-        Q2_OCCUPIED_NIGHTS_CUTOFF
-    ),
-    "occupied_night_band",
-] = "≤90 nights"
 q2_listing_analysis["calendar_available_pct"] = (
     100 * q2_listing_analysis["listing_id"].map(
         q2_calendar["available_days"] / q2_calendar["calendar_days"]
@@ -1439,13 +1432,23 @@ q2_multi_hosts_over_90_share_pct = (
     if q2_multi_host_count
     else np.nan
 )
-q2_multi_hosts_over_90_income_by_host = (
-    q2_listing_analysis.loc[
-        q2_listing_analysis["host_id"].isin(q2_multi_hosts_over_90_ids)
-    ]
-    .groupby("host_id")["estimated_income_l365d"]
-    .agg(lambda income: income.sum(min_count=len(income)))
+# Keep the same occupancy measure as Figure 5. Count each host once.
+q2_host_income = q2_known_listings.groupby("host_id").agg(
+    host_listing_group=("host_listing_group", "first"),
+    max_nights=("estimated_occupancy_l365d", "max"),
+    listings=("listing_id", "size"),
+    priced=("estimated_income_l365d", "count"),
+    estimated_income_l365d=("estimated_income_l365d", "sum"),
 )
+# Exclude incomplete portfolios so missing prices never become zero revenue.
+q2_host_income = q2_host_income.loc[
+    q2_host_income["priced"].eq(q2_host_income["listings"])
+].copy()
+q2_all_host_median = q2_host_income["estimated_income_l365d"].median()
+q2_all_host_pct = 100 * q2_all_host_median / LONDON_ANNUAL_MEDIAN_INCOME_GBP
+q2_multi_hosts_over_90_income_by_host = q2_host_income.loc[
+    q2_host_income.index.isin(q2_multi_hosts_over_90_ids), "estimated_income_l365d"
+]
 q2_multi_hosts_over_90_income_eligible_count = int(
     q2_multi_hosts_over_90_income_by_host.notna().sum()
 )
@@ -1702,9 +1705,11 @@ plt.show()
 The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (@MayorLondon2023a). Among multi-listing hosts with at least one listing above 90 occupied nights and a quoted price for every listing, the median estimated annual income summed across their full portfolios is **`{python} q2_multi_hosts_over_90_income_pct_annual_text`** of London’s annual median income (£40,911), based on **`{python} f"{q2_multi_hosts_over_90_income_eligible_count:,}"`** hosts [(Figure 6)]{.underline}. The boxplot itself shows estimated income per listing.
 
 ```{python}
-income_plot_data = q2_listing_analysis.loc[
-    q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
-].dropna(subset=["estimated_income_l365d", "occupied_night_band"])
+income_plot_data = q2_host_income.dropna(subset=["max_nights"]).copy()
+income_plot_data["occupied_night_band"] = np.where(
+    income_plot_data["max_nights"].gt(Q2_OCCUPIED_NIGHTS_CUTOFF),
+    ">90 nights", "≤90 nights",
+)
 occupied_night_order = ["≤90 nights", ">90 nights"]
 
 fig, ax = plt.subplots(figsize=(12, 7), layout="constrained")
@@ -1741,11 +1746,12 @@ for group_index, host_group in enumerate(q2_host_group_order):
             )
 style_chart_axis(
     ax,
-    title="Figure 6. Estimated Airbnb income by landlord type and occupied nights",
+    title="Figure 6. Estimated annual gross Airbnb revenue per host",
     xlabel="Landlord type",
-    ylabel="Estimated income per listing over the past 365 days (£)",
+    ylabel="Gross revenue per host over the past 365 days (£)",
 )
-ax.legend(title="Estimated occupied nights", frameon=False)
+ax.axhline(LONDON_ANNUAL_MEDIAN_INCOME_GBP, ls="--", color="0.3", label=f"Annual benchmark (£{LONDON_ANNUAL_MEDIAN_INCOME_GBP:,})")
+ax.legend(title="Highest listing occupancy per host", frameon=False)
 plt.show()
 ```
 
