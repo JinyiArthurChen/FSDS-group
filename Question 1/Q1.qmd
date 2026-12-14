@@ -510,10 +510,20 @@ q1_inline_housing_growth = percentage_growth(
 q1_inline_growth_ratio = q1_inline_listing_growth / q1_inline_housing_growth.where(
     q1_inline_housing_growth.ne(0)
 )
-q1_areas_outpacing_housing = int(
-    q1_inline_listing_growth.gt(q1_inline_housing_growth).sum()
+q1_outpacing_housing = q1_inline_listing_growth.gt(q1_inline_housing_growth)
+q1_top_growth_areas = (
+    pd.DataFrame({
+        "borough": borough_boundaries.set_index("area_key")["borough"],
+        "growth_ratio": q1_inline_growth_ratio,
+    })
+    .loc[q1_outpacing_housing]
+    .dropna(subset=["growth_ratio"])
+    .nlargest(5, "growth_ratio")
 )
-q1_max_growth_ratio = q1_inline_growth_ratio.max()
+q1_top_growth_areas_text = ", ".join(
+    f"{row.borough} ({row.growth_ratio:.1f}×)"
+    for row in q1_top_growth_areas.itertuples(index=False)
+)
 
 q1_westminster_key = normalise_area(pd.Series(["Westminster"])).iloc[0]
 q1_westminster_increase = int(
@@ -636,7 +646,7 @@ plt.show()
 Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_growth_pct:.1f}"`**% from `{python} f"{q1_housing_total_2022 / 1_000_000:.1f}"` million to `{python} f"{q1_housing_total_2025 / 1_000_000:.1f}"` million. Comparing the growth between listings and housing stock [(Figure 2)]{.underline}.
 
 * Inner London boroughs saw listings grow faster than housing stock. 
-* `{python} f"{q1_areas_outpacing_housing:.1f}"` areas saw the growth of Airbnb listings outstrip housing growth by up to **`{python} f"{q1_max_growth_ratio:.1f}"`** times.
+* The five boroughs with the highest listing-growth-to-housing-growth ratios were **`{python} f"{q1_top_growth_areas_text}"`**.
 * As of 2026, Airbnb listings were equivalent to **`{python} f"{q1_inner_listing_stock_pct:.1f}"`**% of housing stock in inner London boroughs, against **`{python} f"{q1_outer_listing_stock_pct:.1f}"`**% in outer London boroughs.
 
 ```{python}
@@ -919,6 +929,7 @@ Q2_HOST_GROUP_ORDER = [
 Q2_BOOKING_RATE_PER_REVIEW = 0.5
 Q2_AVERAGE_NIGHTS_PER_BOOKING = 3
 Q2_OCCUPIED_NIGHTS_CUTOFF = 90
+LONDON_ANNUAL_MEDIAN_INCOME_GBP = 40_911
 
 
 # Retain percentile cutoffs for the supplementary threshold-sensitivity summary.
@@ -1405,6 +1416,52 @@ q2_multi_host_profiles = q2_host_profiles.loc[
 ]
 q2_multi_host_ids = set(q2_multi_host_profiles["host_id"])
 q2_multi_host_count = len(q2_multi_host_profiles)
+q2_multi_host_over_50_count = int(
+    q2_multi_host_profiles["host_listing_count"].gt(50).sum()
+)
+q2_multi_host_over_50_share_pct = (
+    100 * q2_multi_host_over_50_count / q2_multi_host_count
+    if q2_multi_host_count
+    else np.nan
+)
+q2_multi_hosts_over_90_ids = set(
+    q2_listing_analysis.loc[
+        q2_listing_analysis["host_listing_group"].eq("Multi listing")
+        & q2_listing_analysis["estimated_occupancy_l365d"].gt(
+            Q2_OCCUPIED_NIGHTS_CUTOFF
+        ),
+        "host_id",
+    ].dropna()
+)
+q2_multi_hosts_over_90_count = len(q2_multi_hosts_over_90_ids)
+q2_multi_hosts_over_90_share_pct = (
+    100 * q2_multi_hosts_over_90_count / q2_multi_host_count
+    if q2_multi_host_count
+    else np.nan
+)
+q2_multi_hosts_over_90_income_by_host = (
+    q2_listing_analysis.loc[
+        q2_listing_analysis["host_id"].isin(q2_multi_hosts_over_90_ids)
+    ]
+    .groupby("host_id")["estimated_income_l365d"]
+    .agg(lambda income: income.sum(min_count=len(income)))
+)
+q2_multi_hosts_over_90_income_eligible_count = int(
+    q2_multi_hosts_over_90_income_by_host.notna().sum()
+)
+q2_multi_hosts_over_90_median_income_gbp = (
+    q2_multi_hosts_over_90_income_by_host.median()
+)
+q2_multi_hosts_over_90_income_pct_annual = (
+    100 * q2_multi_hosts_over_90_median_income_gbp / LONDON_ANNUAL_MEDIAN_INCOME_GBP
+    if pd.notna(q2_multi_hosts_over_90_median_income_gbp)
+    else np.nan
+)
+q2_multi_hosts_over_90_income_pct_annual_text = (
+    f"{q2_multi_hosts_over_90_income_pct_annual:.1f}%"
+    if pd.notna(q2_multi_hosts_over_90_income_pct_annual)
+    else "not available"
+)
 
 q2_total_entire_home_count = int(
     q2_host_profiles["entire_home_listing_count"].sum()
@@ -1475,8 +1532,8 @@ Entire-home listings matter most, as they potentially remove homes from long-ter
 
 Two host archetypes are evident [(Figure 4)]{.underline} – 
 
-* **Single listing** (one entire-home listing) – **`{python} f"{q2_single_host_count:,.0f}"`** landlords; **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings.
-* **Multi-listing hosts** (two or more entire-home listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Amongst which, **`{python} f"{,.1f}"`** of hosts operate more than 50 listings each, some under company-like names, potentially indicating commercial intermediaries managing properties for others or across multiple Airbnb accounts.
+* **Single listing** (one Airbnb listing) – **`{python} f"{q2_single_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings.
+* **Multi-listing hosts / professional landlords** (two or more Airbnb listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, potentially indicating commercial intermediaries managing properties for others or across multiple Airbnb accounts.
 
 ```{python}
 # Single- and multi-listing groups and consistent colours across figures
@@ -1609,7 +1666,7 @@ plt.tight_layout()
 plt.show()
 ```
 
-Reviewing letting activities [(Figure 5)]{.underline}, **FILL THIS VALUE PLEASE WITH PYTHON CODE** of multi-listing hosts let out their propoerties for > 90 nights. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from the overall housing stock.
+Reviewing letting activities [(Figure 5)]{.underline}, **`{python} f"{q2_multi_hosts_over_90_share_pct:.1f}"`**% of multi-listing hosts have at least one listing with estimated occupancy above 90 nights. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from the overall housing stock.
 
 ```{python}
 fig, axes = plt.subplots(1, 3, figsize=(18, 6), layout="constrained")
@@ -1642,12 +1699,13 @@ fig.suptitle(
 plt.show()
 ```
 
-The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (@MayorLondon2023a). Yet, such ‘professional landlords’ earn up to **FILL THIS VALUE PLEASE WITH PYTHON CODE**% of London’s annual median income from their listings [(Figure 6)]{.underline}. This is well beyond the intended “extra income” shown by the occasional-lets, suggesting entrepreneurial activities.  
+The short-let rules were designed for residents to earn additional income while protecting long-term housing supply (@MayorLondon2023a). Among multi-listing hosts with at least one listing above 90 occupied nights and a quoted price for every listing, the median estimated annual income summed across their full portfolios is **`{python} q2_multi_hosts_over_90_income_pct_annual_text`** of London’s annual median income (£40,911), based on **`{python} f"{q2_multi_hosts_over_90_income_eligible_count:,}"`** hosts [(Figure 6)]{.underline}. The boxplot itself shows estimated income per listing.
 
 ```{python}
 income_plot_data = q2_listing_analysis.loc[
     q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
 ].dropna(subset=["estimated_income_l365d", "occupied_night_band"])
+occupied_night_order = ["≤90 nights", ">90 nights"]
 
 fig, ax = plt.subplots(figsize=(12, 7), layout="constrained")
 sns.boxplot(
@@ -1656,7 +1714,7 @@ sns.boxplot(
     y="estimated_income_l365d",
     hue="occupied_night_band",
     order=q2_host_group_order,
-    hue_order=["≤90 nights", ">90 nights"],
+    hue_order=occupied_night_order,
     showfliers=False,
     palette={
         "≤90 nights": CHART_COLOURS["blue_light"],
@@ -1664,10 +1722,27 @@ sns.boxplot(
     },
     ax=ax,
 )
+income_medians = income_plot_data.groupby(
+    ["host_listing_group", "occupied_night_band"], observed=True
+)["estimated_income_l365d"].median()
+for group_index, host_group in enumerate(q2_host_group_order):
+    for band_index, night_band in enumerate(occupied_night_order):
+        median_income = income_medians.get((host_group, night_band))
+        if pd.notna(median_income):
+            ax.annotate(
+                f"£{median_income:,.0f}",
+                (group_index + (band_index - 0.5) * 0.4, median_income),
+                xytext=(0, 5),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                fontsize=9,
+                fontweight="bold",
+            )
 style_chart_axis(
     ax,
-    title="Figure 6. Estimated income by host archetype and letting frequency",
-    xlabel="Host archetype",
+    title="Figure 6. Estimated Airbnb income by landlord type and occupied nights",
+    xlabel="Landlord type",
     ylabel="Estimated income per listing over the past 365 days (£)",
 )
 ax.legend(title="Estimated occupied nights", frameon=False)
