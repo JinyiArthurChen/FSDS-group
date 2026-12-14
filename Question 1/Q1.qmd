@@ -1169,14 +1169,14 @@ def summarise_q2_listing_groups(listing_analysis, group_column):
         listings=("listing_id", "nunique"),
         hosts=("host_id", "nunique"),
         median_availability_365=("availability_365", "median"),
-        median_estimated_occupied_nights_l365d=(
-            "estimated_occupied_nights_l365d", "median"
+        median_estimated_occupancy_l365d=(
+            "estimated_occupancy_l365d", "median"
         ),
-        occupied_nights_p25_l365d=(
-            "estimated_occupied_nights_l365d", lambda values: values.quantile(0.25)
+        occupancy_p25_l365d=(
+            "estimated_occupancy_l365d", lambda values: values.quantile(0.25)
         ),
-        occupied_nights_p75_l365d=(
-            "estimated_occupied_nights_l365d", lambda values: values.quantile(0.75)
+        occupancy_p75_l365d=(
+            "estimated_occupancy_l365d", lambda values: values.quantile(0.75)
         ),
         median_estimated_income_l365d=("estimated_income_l365d", "median"),
     )
@@ -1331,28 +1331,36 @@ q2_calendar = (
     if calendar_parts else pd.DataFrame(columns=["available_days", "calendar_days"])
 )
 
-# Attach review-derived bookings, occupied nights, income and calendar measures.
+# Attach review-derived booking and income estimates plus calendar measures.
 q2_listing_analysis["reviews_l365d"] = (
     q2_listing_analysis["listing_id"].map(q2_review_counts).fillna(0)
 )
 q2_listing_analysis["estimated_bookings_l365d"] = (
     q2_listing_analysis["reviews_l365d"] * Q2_BOOKING_RATE_PER_REVIEW
 )
-q2_listing_analysis["estimated_occupied_nights_l365d"] = (
+q2_listing_analysis["review_estimated_occupied_nights_l365d"] = (
     q2_listing_analysis["estimated_bookings_l365d"]
     * Q2_AVERAGE_NIGHTS_PER_BOOKING
 )
 q2_listing_analysis["estimated_income_l365d"] = (
-    q2_listing_analysis["estimated_occupied_nights_l365d"]
+    q2_listing_analysis["review_estimated_occupied_nights_l365d"]
     * q2_listing_analysis["price"]
 )
-q2_listing_analysis["occupied_night_band"] = np.where(
-    q2_listing_analysis["estimated_occupied_nights_l365d"].gt(
+q2_listing_analysis["occupied_night_band"] = pd.Series(
+    pd.NA, index=q2_listing_analysis.index, dtype="string"
+)
+q2_listing_analysis.loc[
+    q2_listing_analysis["estimated_occupancy_l365d"].gt(
         Q2_OCCUPIED_NIGHTS_CUTOFF
     ),
-    ">90 nights",
-    "≤90 nights",
-)
+    "occupied_night_band",
+] = ">90 nights"
+q2_listing_analysis.loc[
+    q2_listing_analysis["estimated_occupancy_l365d"].le(
+        Q2_OCCUPIED_NIGHTS_CUTOFF
+    ),
+    "occupied_night_band",
+] = "≤90 nights"
 q2_listing_analysis["calendar_available_pct"] = (
     100 * q2_listing_analysis["listing_id"].map(
         q2_calendar["available_days"] / q2_calendar["calendar_days"]
@@ -1445,11 +1453,11 @@ q3_figure7_data = q2_listing_analysis.loc[
 ].dropna(subset=["calendar_available_pct"]).copy()
 q3_assessable_listings = q3_figure7_data.loc[
     q3_figure7_data["host_id"].isin(q2_professional_host_ids)
-    & q3_figure7_data["estimated_occupied_nights_l365d"].notna()
+    & q3_figure7_data["estimated_occupancy_l365d"].notna()
 ].copy()
 q3_qualifying_listing_mask = (
     q3_assessable_listings["calendar_available_pct"].ge(100 * 140 / 365)
-    & q3_assessable_listings["estimated_occupied_nights_l365d"].ge(70)
+    & q3_assessable_listings["estimated_occupancy_l365d"].ge(70)
 )
 q3_assessable_host_count = q3_assessable_listings["host_id"].nunique()
 q3_qualifying_host_count = q3_assessable_listings.loc[
@@ -1613,7 +1621,7 @@ plot_data = q2_listing_analysis.loc[
 ].copy()
 
 panels = [
-    ("estimated_occupied_nights_l365d", "Estimated occupied nights (past year)"),
+    ("estimated_occupancy_l365d", "Estimated occupied nights (past year)"),
     ("reviews_l365d", "Reviews in the last 365 days (count)"),
     ("calendar_available_pct", "Available calendar dates in next year (%)"),
 ]
@@ -1637,12 +1645,12 @@ fig.suptitle(
 plt.show()
 ```
 
-Figure 5 estimates income per listing as occupied nights multiplied by the listing’s quoted nightly price. Estimated bookings are calculated as 50% of reviews in the past 365 days, with an assumed average stay of three nights per booking. The snapshot’s quoted price is used as a proxy for the past year, so this is an estimate rather than observed income.
+The 90-night groups in Figure 5 use the source `estimated_occupancy_l365d` value: more than 90 nights versus 90 nights or fewer. For income only, estimated bookings are calculated as 50% of reviews in the past 365 days, and review-derived occupied nights are estimated using an average stay of three nights per booking. Estimated income is these review-derived nights multiplied by the listing’s quoted nightly price. The snapshot’s price is used as a proxy for the past year, so this is an estimate rather than observed income.
 
 ```{python}
 income_plot_data = q2_listing_analysis.loc[
     q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
-].dropna(subset=["estimated_income_l365d"])
+].dropna(subset=["estimated_income_l365d", "occupied_night_band"])
 
 fig, ax = plt.subplots(figsize=(12, 7), layout="constrained")
 sns.boxplot(
