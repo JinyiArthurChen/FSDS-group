@@ -95,7 +95,8 @@ Key findings and recommendations:
 * The circumstances of the advisor’s letting activity should be investigated independently.     
 
 ```{python}
-# 1. LIBRARIES
+# LIBRARIES
+# This analysis uses the following libraries for data loading, cleaning, and visualisation
 import io
 import re
 from itertools import combinations
@@ -110,7 +111,7 @@ import seaborn as sns
 ```
 
 ```{python}
-# 2. PUBLIC DATA SOURCES 
+# PUBLIC DATA SOURCES 
 # used in the analysis
 BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
 
@@ -127,7 +128,7 @@ HOUSING_STOCK_URL = (
 ```
 
 ```{python}
-# 3. SET OF CLEAN BOROUGH NAMES
+# SET OF CLEAN BOROUGH NAMES
 INNER_BOROUGHS = {
     "City of London",
     "Camden",
@@ -154,7 +155,7 @@ AREA_ALIASES = {
 ```
 
 ```{python}
-# 4. DATA CLEANING FUNCTIONS
+# DATA CLEANING FUNCTIONS
 # Function to apply same borough matching rules to all datasets
 def normalise_area(values):
     values = (
@@ -190,8 +191,8 @@ def plot_borough_choropleth(ax, data, column, outlines, cmap="YlOrRd", **plot_op
 ```
 
 ```{python}
-# 5. CHARTING STYLES 
-# Reuse these colours and helpers so graphs follows the same visual style.
+# CHARTING STYLES 
+# Reuse these colours and helpers so graphs follows the same visual style
 CHART_COLOURS = {
     "blue": "#4c78a8",
     "blue_light": "#72a0c1",
@@ -227,6 +228,7 @@ plt.rcParams.update({
     "ytick.labelsize": CHART_FONT_SIZE,
 })
 
+# Function to draw a bar chart with optional horizontal orientation and label formatting
 def draw_bar_chart(ax, categories, values, colours, label_format=None, horizontal=False):
     if horizontal:
         bars = ax.barh(categories, values, color=colours, **BAR_STYLE)
@@ -236,6 +238,7 @@ def draw_bar_chart(ax, categories, values, colours, label_format=None, horizonta
         ax.bar_label(bars, fmt=label_format, padding=3)
     return bars
 
+# Function to style chart axes with titles, labels, gridlines, and tick parameters
 def style_chart_axis(ax, title="", xlabel="", ylabel="", grid_axis="y"):
     ax.set(title=title, xlabel=xlabel, ylabel=ylabel)
     ax.grid(axis=grid_axis, color="#e6e6e6", linewidth=0.7)
@@ -265,7 +268,7 @@ To investigate the Opposition’s assertion, this report examines two dimensions
 * **Regulatory governance**. Short-term lets are breaching regulations (Vickers, 2025).  Left alone, housing pressures may persist, with benefits accruing to few while the wider community bears the costs. 
 
 ```{python}
-# DEFFINE FUNCTIONS TO USE ON Q1
+# DEFINE FUNCTIONS TO USE ON Q1
 # Function to count each listing ID at most once per snapshot
 def read_listings_file(filename, data_date):
     listings = pd.read_csv(
