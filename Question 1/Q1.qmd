@@ -9,7 +9,6 @@ execute:
   freeze: true
 format:
   html:
-    css: Q1.css
     code-copy: true
     code-link: true
     toc: true
