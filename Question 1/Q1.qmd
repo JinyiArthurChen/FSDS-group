@@ -503,13 +503,13 @@ q1_inline_housing_counts = (
     .reindex(index=borough_boundaries["area_key"], columns=[2022, 2025])
 )
 q1_inline_listing_growth = percentage_growth(
-    q1_inline_listing_counts[2022], q1_inline_listing_counts[2025]
+    q1_inline_listing_counts[2022], q1_inline_listing_counts[2026]
 )
 q1_inline_housing_growth = percentage_growth(
     q1_inline_housing_counts[2022], q1_inline_housing_counts[2025]
 )
 q1_inline_growth_ratio = q1_inline_listing_growth / q1_inline_housing_growth.where(
-    q1_inline_housing_growth.gt(0)
+    q1_inline_housing_growth.ne(0)
 )
 q1_areas_outpacing_housing = int(
     q1_inline_listing_growth.gt(q1_inline_housing_growth).sum()
@@ -641,34 +641,47 @@ Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_g
 * As of 2026, Airbnb listings were equivalent to **`{python} f"{q1_inner_listing_stock_pct:.1f}"`**% of housing stock in inner London boroughs, against **`{python} f"{q1_outer_listing_stock_pct:.1f}"`**% in outer London boroughs.
 
 ```{python}
-# FIGURE 2: Growth of Airbnb listings compared to housing stock between 2022 and 2025
+# FIGURE 2: Airbnb listing growth (2022-2026) compared to housing-stock growth (2022-2025)
 
-# Calculate each borough's percentage growth from 2022 to 2025.
-listing_counts = yearly_borough.pivot(
-    index="area_key", columns="year", values="listings"
-).reindex(index=borough_boundaries["area_key"])
-listing_counts = listing_counts.fillna(0).reindex(columns=[2022, 2025])
-housing_counts = housing_stock.pivot(
-    index="area_key", columns="year", values="housing_stock"
-).reindex(columns=[2022, 2025])
-
-growth_comparison = borough_boundaries[["area_key", "borough", "london_area"]].copy()
-growth_comparison["Airbnb listings"] = growth_comparison["area_key"].map(
-    percentage_growth(listing_counts[2022], listing_counts[2025])
+# Aggregate each metric by local authority, then join both to the same borough boundaries.
+listing_counts = (
+    yearly_borough.pivot(index="area_key", columns="year", values="listings")
+    .reindex(index=borough_boundaries["area_key"], columns=[2022, 2026])
+    .fillna(0)
+    .rename(columns={2022: "listings_2022", 2026: "listings_2026"})
+    .rename_axis("area_key")
+    .reset_index()
 )
-growth_comparison["Housing stock"] = growth_comparison["area_key"].map(
-    percentage_growth(housing_counts[2022], housing_counts[2025])
+housing_counts = (
+    housing_stock.pivot(index="area_key", columns="year", values="housing_stock")
+    .reindex(columns=[2022, 2025])
+    .rename(columns={2022: "housing_2022", 2025: "housing_2025"})
+    .rename_axis("area_key")
+    .reset_index()
+)
+growth_comparison = (
+    borough_boundaries[["area_key", "borough", "london_area"]]
+    .merge(listing_counts, on="area_key", how="left", validate="one_to_one")
+    .merge(housing_counts, on="area_key", how="left", validate="one_to_one")
 )
 
-# Divide the growth rates only where housing stock grew.
+# Calculate listing growth from 2022 to 2026 and housing-stock growth from 2022 to 2025.
+growth_comparison["Airbnb listings"] = percentage_growth(
+    growth_comparison["listings_2022"], growth_comparison["listings_2026"]
+)
+growth_comparison["Housing stock"] = percentage_growth(
+    growth_comparison["housing_2022"], growth_comparison["housing_2025"]
+)
+
+# The ratio is undefined only when housing-stock growth is zero.
 housing_growth = growth_comparison["Housing stock"]
 growth_comparison["growth_ratio"] = (
-    growth_comparison["Airbnb listings"] / housing_growth.where(housing_growth.gt(0))
+    growth_comparison["Airbnb listings"] / housing_growth.where(housing_growth.ne(0))
 )
 ```
 
 ```{python}
-fig, ax = plt.subplots(figsize=(12, 12), layout="constrained")
+fig, ax = plt.subplots(figsize=(16, 8), layout="constrained")
 
 # Keep both London areas together, with a gap between the groups.
 offset = 0
@@ -681,7 +694,7 @@ for london_area, colour in zip(["Inner London", "Outer London"], GROWTH_COLOURS)
         .sort_values("growth_ratio", ascending=True)
     )
     positions = range(offset, offset + len(area_data))
-    bars = ax.barh(
+    bars = ax.bar(
         positions,
         area_data["growth_ratio"],
         color=colour,
@@ -692,20 +705,22 @@ for london_area, colour in zip(["Inner London", "Outer London"], GROWTH_COLOURS)
         bars,
         labels=[f"{value:.1f}×" for value in area_data["growth_ratio"]],
         padding=3,
+        fontsize=9,
+        rotation=90,
     )
     borough_positions.extend(positions)
     borough_labels.extend(area_data["borough"])
     offset += len(area_data) + 1
 
-ax.set_yticks(borough_positions, borough_labels)
-ax.axvline(0, color=plt.rcParams["axes.edgecolor"], linewidth=plt.rcParams["axes.linewidth"])
-ax.xaxis.set_major_formatter("{x:g}×")
+ax.set_xticks(borough_positions, borough_labels, rotation=90, ha="center")
+ax.axhline(0, color=plt.rcParams["axes.edgecolor"], linewidth=plt.rcParams["axes.linewidth"])
+ax.yaxis.set_major_formatter("{x:g}×")
 style_chart_axis(
     ax,
-    title="Figure 2. Airbnb listing growth relative to housing-stock growth, 2022 to 2025",
-    xlabel="Airbnb listing growth ÷ housing-stock growth",
-    ylabel="Borough",
-    grid_axis="x",
+    title="Figure 2. Airbnb listing growth (2022 to 2026) relative to housing-stock growth (2022 to 2025)",
+    xlabel="Borough",
+    ylabel="Listing growth (2022-2026) ÷ housing-stock growth (2022-2025)",
+    grid_axis="y",
 )
 ax.legend(frameon=False)
 plt.show()
