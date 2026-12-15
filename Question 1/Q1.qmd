@@ -315,12 +315,6 @@ def read_housing_stock(workbook, year):
 ```
 
 ```{python}
-# Function to calculate percentage growth
-def percentage_growth(start, end):
-    return ((end - start) / start.where(start > 0)) * 100
-```
-
-```{python}
 # Function to classify (identify Jenks natural breaks for a series of values)
 def jenks_breaks(values, max_classes=5):
     # Return the upper boundary of each class
@@ -519,29 +513,6 @@ for counts, end_year in [(q1_inline_listing_counts, 2026), (q1_inline_housing_co
     values = counts[[2022, end_year]]
     if len(values) != 33 or values.isna().any().any() or values[2022].le(0).any():
         raise ValueError("Check the 33 London boroughs and their baseline counts.")
-
-q1_inline_listing_growth = percentage_growth(
-    q1_inline_listing_counts[2022], q1_inline_listing_counts[2026]
-)
-q1_inline_housing_growth = percentage_growth(
-    q1_inline_housing_counts[2022], q1_inline_housing_counts[2025]
-)
-# The ratio is undefined when housing growth is zero.
-q1_inline_growth_ratio = q1_inline_listing_growth / q1_inline_housing_growth.where(
-    q1_inline_housing_growth.ne(0)
-)
-q1_top_growth_areas = (
-    pd.DataFrame({
-        "borough": borough_boundaries.set_index("area_key")["borough"],
-        "growth_ratio": q1_inline_growth_ratio,
-    })
-    .dropna(subset=["growth_ratio"])
-    .nlargest(5, "growth_ratio")
-)
-q1_top_growth_areas_text = ", ".join(
-    f"{row.borough} ({row.growth_ratio:.1f}×)"
-    for row in q1_top_growth_areas.itertuples(index=False)
-)
 
 q1_westminster_key = normalise_area(pd.Series(["Westminster"])).iloc[0]
 q1_westminster_increase = int(
@@ -777,18 +748,6 @@ if 2026 in annual_snapshot_dates["year"].values:
 listing_stock_ratio["listings_pct_housing_stock"] = percentage_of(
     listing_stock_ratio["listings"], listing_stock_ratio["housing_stock"]
 )
-
-# Sum listings and dwellings before calculating each area’s overall ratio
-listing_stock_summary = (
-    listing_stock_ratio.groupby("london_area", as_index=False)
-    .agg(
-        listings=("listings", "sum"),
-        housing_stock=("housing_stock", "sum"),
-    )
-)
-listing_stock_summary["listings_pct_housing_stock"] = percentage_of(
-    listing_stock_summary["listings"], listing_stock_summary["housing_stock"]
-)
 ```
 
 ```{python}
@@ -819,13 +778,11 @@ if ratio_breaks:
     class_labels += [
         f"> {lower:.1f}% to {upper:.1f}%" for lower, upper in zip(ratio_breaks, ratio_breaks[1:])
     ]
-    for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
-        legend_text.set_text(label)
     legend = ax.get_legend()
-    if legend:
-        legend.get_title().set_fontsize(CHART_FONT_SIZE)
-        for legend_text in legend.get_texts():
-            legend_text.set_fontsize(CHART_FONT_SIZE)
+    legend.get_title().set_fontsize(CHART_FONT_SIZE)
+    for legend_text, label in zip(legend.get_texts(), class_labels):
+        legend_text.set_text(label)
+    plt.setp(legend.get_texts(), fontsize=CHART_FONT_SIZE)
 fig.suptitle(
     "Figure 3: Airbnb listings as a proportion of housing stock",
     fontsize=CHART_FONT_SIZE,
@@ -908,10 +865,8 @@ Q2_SOURCE_COLUMNS = [
     "price", "price_quote_price_per_night", "price_quote_raw",
     "estimated_occupancy_l365d",
 ]
-# Convert occupancy to a number; unparseable text becomes missing.
-Q2_NUMERIC_COLUMNS = ["estimated_occupancy_l365d"]
 # Read one Inside Airbnb snapshot while preserving identifiers as text.
-def read_q2_listings_file(filename, data_date):
+def read_q2_listings_file(filename):
     q2_raw = pd.read_csv(
         BASE_URL + filename,
         usecols=lambda column: column in Q2_SOURCE_COLUMNS,
@@ -920,10 +875,7 @@ def read_q2_listings_file(filename, data_date):
     )
 
     # Keep a stable schema even when a snapshot omits an optional source column.
-    for column in Q2_SOURCE_COLUMNS:
-        if column not in q2_raw.columns:
-            q2_raw[column] = pd.NA
-    q2_raw = q2_raw[Q2_SOURCE_COLUMNS].copy()
+    q2_raw = q2_raw.reindex(columns=Q2_SOURCE_COLUMNS, fill_value=pd.NA)
 
     q2 = q2_raw.rename(
         columns={"id": "listing_id", "neighbourhood_cleansed": "borough"}
@@ -937,8 +889,7 @@ def read_q2_listings_file(filename, data_date):
     q2["area_key"] = normalise_area(q2["borough"])
 
     # Convert occupancy and revenue to numbers; unparseable values are left blank.
-    for column in Q2_NUMERIC_COLUMNS:
-        q2[column] = pd.to_numeric(q2[column], errors="coerce")
+    q2["estimated_occupancy_l365d"] = pd.to_numeric(q2["estimated_occupancy_l365d"], errors="coerce")
 
     local_price = pd.to_numeric(
         q2["price"].astype("string").str.replace(r"[$£,]", "", regex=True),
@@ -953,7 +904,6 @@ def read_q2_listings_file(filename, data_date):
     # Use the London local price when a verified nightly quote is unavailable.
     q2["price_per_night_gbp"] = nightly_quote.where(currency.eq("GBP")).fillna(local_price)
     q2 = q2.drop(columns=["price_quote_raw", "price_quote_price_per_night"])
-    q2["data_date"] = data_date
     return q2
 ```
 
@@ -973,16 +923,7 @@ LONDON_ANNUAL_MEDIAN_INCOME_GBP = 42_280
 
 # Deduplicate listing IDs without silently assigning conflicted records to a host.
 def clean_q2_listing_snapshot(source_listings):
-    listing_data = source_listings.copy()
-    for column in ("listing_id", "host_id"):
-        listing_data[column] = (
-            listing_data[column].astype("string").str.strip().replace("", pd.NA)
-        )
-    listing_data["room_type"] = (
-        listing_data["room_type"].astype("string").str.strip().replace("", pd.NA)
-    )
-
-    listing_data = listing_data.dropna(subset=["listing_id"]).copy()
+    listing_data = source_listings.dropna(subset=["listing_id"]).copy()
 
     conflicts = listing_data.groupby("listing_id").agg(
         host_id_versions=("host_id", "nunique"),
@@ -993,10 +934,7 @@ def clean_q2_listing_snapshot(source_listings):
     conflicting_room_type_ids = conflicts.index[conflicts["room_type_versions"].gt(1)]
     conflicting_borough_ids = conflicts.index[conflicts["borough_versions"].gt(1)]
 
-    quality_columns = [
-        column for column in ("host_id", "room_type", "borough")
-        if column in listing_data.columns
-    ]
+    quality_columns = ["host_id", "room_type", "borough"]
     listing_data["_row_quality"] = listing_data[quality_columns].notna().sum(axis=1)
     listing_data = (
         listing_data.sort_values("_row_quality", ascending=False, kind="stable")
@@ -1065,7 +1003,7 @@ The Opposition proposes to take back ‘control’ by requiring all ‘professio
 #DATA CLEANING FOR QUESTION 2
 # Use the snapshot with the newest date for listings, reviews and calendar data.
 q2_snapshot = snapshot_files.loc[snapshot_files["data_date"].idxmax()]
-q2_listings = read_q2_listings_file(q2_snapshot["filename"], q2_snapshot["data_date"])
+q2_listings = read_q2_listings_file(q2_snapshot["filename"])
 q2_listing_analysis, q2_host_profiles = build_q2_host_profiles(q2_listings)
 
 # IDs stay as text so listing IDs match the reviews and calendar files.
@@ -1198,9 +1136,6 @@ q2_host_income = q2_host_income.loc[
 q2_multi_hosts_over_90_income_by_host = q2_host_income.loc[
     q2_host_income.index.isin(q2_multi_hosts_over_90_ids), "estimated_income_l365d"
 ]
-q2_multi_hosts_over_90_income_eligible_count = int(
-    q2_multi_hosts_over_90_income_by_host.notna().sum()
-)
 q2_multi_hosts_over_90_median_income_gbp = (
     q2_multi_hosts_over_90_income_by_host.median()
 )
@@ -1292,9 +1227,6 @@ Two host archetypes are evident [(Figure 4)]{.underline} –
 * **Multi-listing hosts / professional landlords** (two or more entire-home listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, potentially indicating commercial intermediaries managing properties for others or across multiple Airbnb accounts.
 
 ```{python}
-# Single- and multi-listing groups and consistent colours across figures.
-q2_host_group_order = Q2_HOST_GROUP_ORDER
-
 # Derive chart values from the same host groups used by the report text.
 q2_host_summary = (
     q2_host_profiles.groupby("host_listing_group", observed=True)
