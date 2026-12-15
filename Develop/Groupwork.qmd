@@ -1,7 +1,7 @@
 ---
 date: last-modified
-bibliography: https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/main/Develop/FSDS_proj_ref.bib
-csl: https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/main/Develop/harvard-cite-them-right.csl
+bibliography: data/FSDS_proj_ref.bib
+csl: data/harvard-cite-them-right.csl
 title: Data Orbiter's Group Project
 execute:
   echo: false
@@ -133,6 +133,14 @@ def download_data(url):
         urlretrieve(url, temp)
         temp.rename(path)
     return path
+```
+
+```{python}
+# Download the bibliography and citation style
+REF_URL = "https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/main/Develop/"
+
+download_data(REF_URL + "FSDS_proj_ref.bib")
+download_data(REF_URL + "harvard-cite-them-right.csl")
 ```
 
 ```{python}
