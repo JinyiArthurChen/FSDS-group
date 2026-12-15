@@ -686,7 +686,7 @@ fig.subplots_adjust(bottom=0.30, right=0.82, top=0.90)
 plt.show()
 ```
 
-On average, **`{python} f"{q1_average_listing_stock_pct:.1f}"`**% of each borough’s housing supply is listed on Airbnb. Several inner London boroughs exhibited higher than average proportion of Airbnb listings compared to their housing supply, with up to **`{python} f"{q1_max_listing_stock_pct:.1f}"`**% of housing stock listed on Airbnb [(Figure 3)]{.underline}.
+On average, **`{python} f"{q1_average_listing_stock_pct:.1f}"`**% of each borough’s housing supply is listed on Airbnb. Several inner London boroughs exhibited higher than average proportion of Airbnb listings compared to their housing supply, with up to **`{python} f"{q1_max_listing_stock_pct:.1f}"`**% of housing stock listed on Airbnb [(Figure 3)]{.underline}. This could create housing availability and affordability pressures.
 
 ```{python}
 # Figure 3: Airbnb listings as a share of housing stock
@@ -1209,9 +1209,9 @@ Entire-home listings matter most, as they potentially remove homes from long-ter
 
 Two host archetypes are evident [(Figure 4)]{.underline} – 
 
-* **Single listing** (one entire-home listing) – **`{python} f"{q2_single_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings.
+* **Single listing hosts** (one entire-home listing) – **`{python} f"{q2_single_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings.
 
-* **Multi-listing hosts / professional landlords** (two or more entire-home listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, and is indicative of more complex commercial behaviour such as intermediaries managing properties for others or across multiple Airbnb accounts.
+* **Multi-listing hosts** (two or more entire-home listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, and is indicative of more complex commercial behaviour such as intermediaries managing properties for others or across multiple Airbnb accounts.
 
 ```{python}
 # Derive chart values from the same host groups used by the report text
@@ -1455,7 +1455,7 @@ However, its disadvantages outweigh them –
 
 * **Uncertain effect on behaviour.** Higher council tax may be negligible against 'professional landlord’ earnings or passed on to guests. Increased tax revenues may do little in addressing the underlying issues surrounding Airbnb’s impact. 
 
-* **Avoidable through business rates.** Properties available for 140+ days and let for 70+ nights can move to business rates and/ or claim small business rate relief  [@GOVUK2026a]. Already, **`{python} f"{q3_qualifying_host_share:.1f}"`**% of 'professional landlords’ could qualify [(Figure 7)]{.underline}. Higher council tax could push landlords down this route to pay less, perpetuating and legitimising such commercial practices.
+* **Avoidable through business rates.** Hosts may be eligible for business rates and/ or claim small business rate relief when certain letting conditions are met  [@GOVUK2026a]. Already, **`{python} f"{q3_qualifying_host_share:.1f}"`**% of 'professional landlords’ could qualify based on estimated availability [(Figure 7)]{.underline}. Higher council tax could push landlords down this route to pay less, perpetuating and legitimising such commercial practices.
 
 * **Negatively public perception.** A board-wide increase may be seen to contradict the policy intent for Londoners to earn supplementary income, especially for landlords operating within regulations. 
 
