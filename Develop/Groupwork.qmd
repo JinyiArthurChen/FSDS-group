@@ -1,7 +1,7 @@
 ---
 date: last-modified
-bibliography: https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/d89673d391823c7080889b13fa02ce003320cb9b/Develop/FSDS_proj_ref.bib
-csl: https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/d89673d391823c7080889b13fa02ce003320cb9b/Develop/harvard-cite-them-right.csl
+bibliography: https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/main/Develop/FSDS_proj_ref.bib
+csl: https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/main/Develop/harvard-cite-them-right.csl
 title: Data Orbiter's Group Project
 execute:
   echo: false
