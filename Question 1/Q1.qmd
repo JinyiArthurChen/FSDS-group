@@ -374,6 +374,7 @@ listing_files = [
 snapshot_files = pd.DataFrame(listing_files, columns=["filename", "data_date"])
 snapshot_files["year"] = snapshot_files["data_date"].dt.year
 snapshot_files = snapshot_files.loc[snapshot_files["year"].between(2022, 2026)]
+# Keep the latest snapshot in each year
 latest_dates = snapshot_files.groupby("year")["data_date"].transform("max")
 snapshot_files = snapshot_files.loc[snapshot_files["data_date"].eq(latest_dates)]
 
@@ -461,12 +462,12 @@ if inner_london_outline is None:
 # Match listings to the borough boundaries using the cleaned names
 listings_all["area_key"] = normalise_area(listings_all["borough"])
 
-# Combine Table 100 totals for the two comparison years.
+# Combine Table 100 totals for the two comparison years
 housing_stock = pd.concat(
     [read_housing_stock(housing_workbook, year) for year in (2022, 2025)],
     ignore_index=True,)
 
-# Match boundary names once, then join both stock years by London authority code.
+# Match boundary names once, then join both stock years by London authority code
 borough_codes = housing_stock.loc[housing_stock["year"].eq(2022), ["area_key", "ons_code"]]
 borough_lookup = borough_boundaries[["area_key"]].merge(
     borough_codes, on="area_key", how="left", validate="one_to_one"
@@ -479,7 +480,7 @@ housing_stock = housing_stock.drop(columns="area_key").merge(
 ```
 
 ```{python}
-# Calculate the values embedded in the report text from the same cleaned datasets.
+# Calculate the values embedded in the report text from the same cleaned datasets
 q1_inline_yearly_listings = (
     listings_all.assign(year=listings_all["data_date"].dt.year)
     .groupby("year")["listing_id"]
@@ -497,6 +498,7 @@ q1_airbnb_net_increase = int(
     q1_inline_yearly_listings.loc[2025] - q1_inline_yearly_listings.loc[2022]
 )
 
+# Align both tables by borough so each row covers the same area across years
 q1_inline_listing_counts = (
     listings_all.groupby(["area_key", listings_all["data_date"].dt.year])["listing_id"]
     .size()
@@ -508,12 +510,13 @@ q1_inline_housing_counts = (
     housing_stock.pivot(index="area_key", columns="year", values="housing_stock")
     .reindex(index=borough_boundaries["area_key"], columns=[2022, 2025])
 )
-# Check both endpoints for every London borough before dividing.
+# Check both endpoints for every London borough before dividing
 for counts, end_year in [(q1_inline_listing_counts, 2026), (q1_inline_housing_counts, 2025)]:
     values = counts[[2022, end_year]]
     if len(values) != 33 or values.isna().any().any() or values[2022].le(0).any():
         raise ValueError("Check the 33 London boroughs and their baseline counts.")
 
+# Calculate Westminster's share of the net increase in London listings from 2022 to 2025
 q1_westminster_key = normalise_area(pd.Series(["Westminster"])).iloc[0]
 q1_westminster_increase = int(
     q1_inline_listing_counts.loc[q1_westminster_key, 2025]
@@ -529,11 +532,13 @@ q1_housing_growth_pct = (
     / q1_housing_total_2022
 )
 
+# Compare 2026 listings with the latest available housing stock figures from 2025
 q1_inline_listing_stock_pct = (
     100 * q1_inline_listing_counts[2026] / q1_inline_housing_counts[2025]
 )
 q1_average_listing_stock_pct = q1_inline_listing_stock_pct.mean()
 q1_max_listing_stock_pct = q1_inline_listing_stock_pct.max()
+# Sum listings and dwellings before calculating the share for Inner and Outer London
 q1_inline_area_totals = pd.DataFrame({
     "london_area": borough_boundaries.set_index("area_key")["london_area"],
     "listings": q1_inline_listing_counts[2026],
@@ -560,7 +565,7 @@ Over the past five years, Airbnb listings rose from 69,351 to a peak of 96,651 i
 annual_snapshot_dates = (
     snapshot_files[["year", "data_date"]].drop_duplicates().sort_values("year"))
 
-# Each retained row is one unique listing in its borough for that snapshot.
+# Each retained row is one unique listing in its borough for that snapshot
 yearly_borough = (
     listings_all.assign(year=listings_all["data_date"].dt.year)
     .groupby(["year", "area_key"], as_index=False)
@@ -610,6 +615,7 @@ for ax, snapshot in zip(axes, annual_snapshot_dates.itertuples(index=False)):
 
 for ax in axes[len(annual_snapshot_dates):]:
     ax.set_axis_off()
+# Use one colour scale so the same colour represents the same range in every year
 colour_scale = plt.cm.ScalarMappable(norm=listing_norm, cmap=listing_cmap)
 tick_step = 500 if upper_edge <= 4_000 else 2_000
 colour_ticks = [edge for edge in listing_bins if edge % tick_step == 0]
@@ -643,7 +649,7 @@ Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_g
 * As of 2026, Airbnb listings were equivalent to **`{python} f"{q1_inner_listing_stock_pct:.1f}"`**% of housing stock in inner London boroughs, compared to **`{python} f"{q1_outer_listing_stock_pct:.1f}"`**% in outer London boroughs.
 
 ```{python}
-# Figure 2 measures net change against the 2022 dwelling stock.
+# Figure 2 measures net change against the 2022 dwelling stock
 growth_comparison = borough_boundaries.set_index("area_key")[["borough", "london_area"]].copy()
 net_listings = q1_inline_listing_counts[2026] - q1_inline_listing_counts[2022]
 base_dwellings = q1_inline_housing_counts[2022]
@@ -716,7 +722,7 @@ plt.show()
 On average, **`{python} f"{q1_average_listing_stock_pct:.1f}"`**% of each borough’s housing supply is listed on Airbnb. Several inner London boroughs exhibited higher than average proportion of Airbnb listings compared to their housing supply, with up to **`{python} f"{q1_max_listing_stock_pct:.1f}"`**% of housing supply listed on Airbnb [(Figure 3)]{.underline}.
 
 ```{python}
-# FIGURE 3: Airbnb listings as a share of housing stock
+# Figure 3: Airbnb listings as a share of housing stock
 # Use the latest 2026 listing snapshot
 latest_listings = yearly_borough.loc[
     yearly_borough["year"].eq(2026),
@@ -800,7 +806,7 @@ plt.show()
 #### [1.2 Potential scale of regulatory contravention]{.underline}
 
 ```{python}
-# Estimate 90-night-limit exceedances from the latest listing snapshot.
+# Estimate 90-night-limit exceedances from the latest listing snapshot
 q1_regulatory_snapshot = snapshot_files.loc[snapshot_files["data_date"].idxmax()]
 q1_regulatory_listings = pd.read_csv(
     BASE_URL + q1_regulatory_snapshot["filename"],
@@ -822,6 +828,7 @@ q1_regulatory_listings["estimated_occupancy_l365d"] = pd.to_numeric(
 q1_regulatory_listings["area_key"] = normalise_area(
     q1_regulatory_listings["borough"]
 )
+# Use only entire homes when calculating the share above 90 nights
 q1_entire_home_listings = q1_regulatory_listings.loc[
     q1_regulatory_listings["room_type"].eq("Entire home/apt")
 ]
@@ -833,6 +840,7 @@ q1_over_90_listing_share_pct = (
     100 * q1_over_90_listing_count
     / q1_entire_home_listings["listing_id"].nunique()
 )
+# Find the three Inner London boroughs with the most entire homes above 90 estimated nights
 q1_over_90_inner_boroughs = (
     q1_over_90_nights.loc[q1_over_90_nights["area_key"].isin(inner_area_keys)]
     .groupby("borough")["listing_id"]
@@ -858,7 +866,7 @@ However, there are underlying complexities of regulatory contravention that must
 
 ```{python}
 #DATA PREPARATION FOR QUESTION 2
-# Keep the listing, host, room type, price and occupancy fields used in Q2.
+# Keep the listing, host, room type, price and occupancy fields used in Q2
 Q2_SOURCE_COLUMNS = [
     "id", "host_id",
     "neighbourhood_cleansed", "room_type",
@@ -909,7 +917,7 @@ def read_q2_listings_file(filename):
 
 ```{python}
 #SETTING DEFINITIONS REQUIRED FOR QUESTION 2
-# Landlord groups are based on unique Airbnb listings per known host.
+# Landlord groups are based on unique Airbnb listings per known host
 Q2_HOST_GROUP_ORDER = [
     "Single listing",
     "Multi listing",
@@ -917,11 +925,11 @@ Q2_HOST_GROUP_ORDER = [
 Q2_REVIEW_RATE = 0.5  # Fraction of bookings that receive a review
 Q2_AVERAGE_NIGHTS_PER_BOOKING = 3
 Q2_OCCUPIED_NIGHTS_CUTOFF = 90
-# Use the annual comparison benchmark specified in the report.
+# Use the annual comparison benchmark specified in the report
 LONDON_ANNUAL_MEDIAN_INCOME_GBP = 42_280
 
 
-# Deduplicate listing IDs without silently assigning conflicted records to a host.
+# Deduplicate listing IDs without silently assigning conflicted records to a host
 def clean_q2_listing_snapshot(source_listings):
     listing_data = source_listings.dropna(subset=["listing_id"]).copy()
 
@@ -934,6 +942,7 @@ def clean_q2_listing_snapshot(source_listings):
     conflicting_room_type_ids = conflicts.index[conflicts["room_type_versions"].gt(1)]
     conflicting_borough_ids = conflicts.index[conflicts["borough_versions"].gt(1)]
 
+    # Keep the most complete record for each listing ID
     quality_columns = ["host_id", "room_type", "borough"]
     listing_data["_row_quality"] = listing_data[quality_columns].notna().sum(axis=1)
     listing_data = (
@@ -942,6 +951,7 @@ def clean_q2_listing_snapshot(source_listings):
         .drop(columns="_row_quality")
         .copy()
     )
+    # Leave fields blank where duplicate records disagree
     listing_data.loc[
         listing_data["listing_id"].isin(conflicting_host_ids), "host_id"
     ] = pd.NA
@@ -955,7 +965,7 @@ def clean_q2_listing_snapshot(source_listings):
     return listing_data
 
 
-# Count each unique listing once, then attach host-account classifications.
+# Count each unique listing once, then attach host-account classifications
 def build_q2_host_profiles(source_listings):
     listing_data = clean_q2_listing_snapshot(source_listings)
     known_hosts = listing_data.dropna(subset=["host_id"])
@@ -1001,29 +1011,31 @@ The Opposition proposes to take back ‘control’ by requiring all ‘professio
 
 ```{python}
 #DATA CLEANING FOR QUESTION 2
-# Use the snapshot with the newest date for listings, reviews and calendar data.
+# Use the snapshot with the newest date for listings, reviews and calendar data
 q2_snapshot = snapshot_files.loc[snapshot_files["data_date"].idxmax()]
 q2_listings = read_q2_listings_file(q2_snapshot["filename"])
 q2_listing_analysis, q2_host_profiles = build_q2_host_profiles(q2_listings)
 
-# IDs stay as text so listing IDs match the reviews and calendar files.
+# IDs stay as text so listing IDs match the reviews and calendar files
 q2_listing_ids = set(q2_listing_analysis["listing_id"].dropna())
 q2_reviews_url = f"{BASE_URL}{q2_snapshot['filename'].replace('listings', 'reviews')}"
 q2_calendar_url = f"{BASE_URL}{q2_snapshot['filename'].replace('listings', 'calendar')}"
 q2_snapshot_date = q2_snapshot["data_date"]
 
-# Read 500,000 rows at a time to keep the large CSV files within memory.
+# Read 500,000 rows at a time to keep the large CSV files within memory
 review_parts = []
 for chunk in pd.read_csv(
     q2_reviews_url, usecols=["listing_id", "date"], dtype={"listing_id": "string"},
     chunksize=500_000,
 ):
     chunk["date"] = pd.to_datetime(chunk["date"], errors="coerce")
+    # Keep reviews from the 365 days ending on the snapshot date
     recent = chunk.loc[
         chunk["listing_id"].isin(q2_listing_ids)
         & chunk["date"].between(q2_snapshot_date - pd.Timedelta(days=364), q2_snapshot_date)
     ]
     review_parts.append(recent.groupby("listing_id").size())
+# Add up reviews for listings that appear in more than one chunk
 q2_review_counts = (
     pd.concat(review_parts).groupby(level=0).sum()
     if review_parts else pd.Series(dtype="int64")
@@ -1032,6 +1044,7 @@ q2_review_counts = (
 
 
 
+# Count available days per listing over the 365 days starting on the snapshot date
 calendar_parts = []
 for chunk in pd.read_csv(
     q2_calendar_url, usecols=["listing_id", "date", "available"],
@@ -1053,18 +1066,18 @@ q2_calendar = (
     if calendar_parts else pd.DataFrame(columns=["available_days"])
 )
 
-# Attach review-derived booking and income estimates plus calendar measures.
+# Attach review-derived booking and income estimates plus calendar measures
 q2_listing_analysis["reviews_l365d"] = (
     q2_listing_analysis["listing_id"].map(q2_review_counts).fillna(0)
 )
-# Infer bookings from the share reviewed and cap nights per listing.
+# Infer bookings from the share reviewed and cap nights per listing
 q2_listing_analysis["estimated_bookings_l365d"] = (
     q2_listing_analysis["reviews_l365d"] / Q2_REVIEW_RATE
 )
 q2_listing_analysis["review_estimated_occupied_nights_l365d"] = (
     q2_listing_analysis["estimated_bookings_l365d"] * Q2_AVERAGE_NIGHTS_PER_BOOKING
 ).clip(upper=365)
-# Annual gross revenue = occupied nights × quoted price per night in GBP.
+# Annual gross revenue = occupied nights × quoted price per night in GBP
 price_per_night_gbp = q2_listing_analysis["price_per_night_gbp"]
 q2_listing_analysis["estimated_income_l365d"] = (
     q2_listing_analysis["review_estimated_occupied_nights_l365d"]
@@ -1074,7 +1087,7 @@ q2_listing_analysis["calendar_available_days"] = (
     q2_listing_analysis["listing_id"].map(q2_calendar["available_days"])
 )
 
-# Keep single- and multi-listing host groups mutually exclusive.
+# Keep single- and multi-listing host groups mutually exclusive
 q2_host_group_order = Q2_HOST_GROUP_ORDER
 q2_known_listings = q2_listing_analysis.loc[
     q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
@@ -1089,7 +1102,7 @@ q2_multi_host_profiles = q2_host_profiles.loc[
     q2_host_profiles["host_listing_count"].ge(2)
 ]
 q2_multi_host_count = len(q2_multi_host_profiles)
-# Multi-listing landlords are the professional-landlord group in this report.
+# Multi-listing landlords are the professional-landlord group in this report
 q2_professional_host_ids = set(q2_multi_host_profiles["host_id"])
 q2_listing_analysis["is_professional_host"] = q2_listing_analysis["host_id"].isin(
     q2_professional_host_ids
@@ -1106,6 +1119,7 @@ q2_multi_host_over_50_share_pct = (
     if q2_multi_host_count
     else np.nan
 )
+# Identify multi-listing hosts with at least one listing above 90 estimated nights
 q2_multi_hosts_over_90_ids = set(
     q2_listing_analysis.loc[
         q2_listing_analysis["host_listing_group"].eq("Multi listing")
@@ -1121,7 +1135,7 @@ q2_multi_hosts_over_90_share_pct = (
     if q2_multi_host_count
     else np.nan
 )
-# Aggregate each host once for the annual income estimate.
+# Aggregate each host once for the annual income estimate
 q2_host_income = q2_known_listings.groupby("host_id").agg(
     host_listing_group=("host_listing_group", "first"),
     max_nights=("estimated_occupancy_l365d", "max"),
@@ -1129,10 +1143,11 @@ q2_host_income = q2_known_listings.groupby("host_id").agg(
     priced=("estimated_income_l365d", "count"),
     estimated_income_l365d=("estimated_income_l365d", "sum"),
 )
-# Exclude incomplete portfolios so missing prices never become zero revenue.
+# Exclude incomplete portfolios so missing prices never become zero revenue
 q2_host_income = q2_host_income.loc[
     q2_host_income["priced"].eq(q2_host_income["listings"])
 ].copy()
+# Include income from all listings held by these hosts
 q2_multi_hosts_over_90_income_by_host = q2_host_income.loc[
     q2_host_income.index.isin(q2_multi_hosts_over_90_ids), "estimated_income_l365d"
 ]
@@ -1172,6 +1187,7 @@ q2_professional_entire_home_share_pct = (
     100 * q2_professional_entire_home_count / q2_total_entire_home_count
 )
 
+# Rank boroughs by the number of entire homes listed by multi-listing hosts
 q2_professional_borough_summary = (
     q2_listing_analysis.loc[
         q2_listing_analysis["is_professional_entire_home_listing"]
@@ -1182,6 +1198,7 @@ q2_professional_borough_summary = (
     .merge(borough_boundaries[["area_key", "borough"]], on="area_key", how="left")
     .sort_values("entire_home_listings", ascending=False)
 )
+# Skip Tower Hamlets and City of London when selecting four boroughs, then add City of London
 q2_professional_borough_names = q2_professional_borough_summary.loc[
     ~q2_professional_borough_summary["borough"].isin(
         ["Tower Hamlets", "City of London"]
@@ -1193,7 +1210,7 @@ q2_professional_borough_text = ", ".join(
     q2_professional_borough_names
 )
 
-# Estimate eligibility using actual available days and the 70-night let threshold.
+# Estimate eligibility using actual available days and the 70-night let threshold
 q3_figure7_data = q2_listing_analysis.loc[
     q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
     & q2_listing_analysis["is_entire_home_listing"]
@@ -1206,6 +1223,7 @@ q3_qualifying_listing_mask = (
     q3_assessable_listings["calendar_available_days"].ge(140)
     & q3_assessable_listings["estimated_occupancy_l365d"].ge(70)
 )
+# Count each host once if any of their listings meets both thresholds
 q3_assessable_host_count = q3_assessable_listings["host_id"].nunique()
 q3_qualifying_host_count = q3_assessable_listings.loc[
     q3_qualifying_listing_mask, "host_id"
@@ -1227,7 +1245,7 @@ Two host archetypes are evident [(Figure 4)]{.underline} –
 * **Multi-listing hosts / professional landlords** (two or more entire-home listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, potentially indicating commercial intermediaries managing properties for others or across multiple Airbnb accounts.
 
 ```{python}
-# Derive chart values from the same host groups used by the report text.
+# Derive chart values from the same host groups used by the report text
 q2_host_summary = (
     q2_host_profiles.groupby("host_listing_group", observed=True)
     .agg(
@@ -1246,7 +1264,7 @@ q2_host_summary["listing_share_percent"] = (
     100 * q2_host_summary["listing_count"] / q2_total_entire_home_count
 )
 
-# Draw the same group data as two rows of value-labelled bubbles.
+# Draw the same group data as two rows of value-labelled bubbles
 q2_display_labels = [
     "Single listing\n(1 entire-home listing)",
     "Multi listing\n(2+ entire-home listings)",
@@ -1257,6 +1275,7 @@ q2_metric_rows = [
     ("listing_share_percent", "% of entire-home listings held", 0, "percent"),
 ]
 fig, ax = plt.subplots(figsize=(11, 6))
+# Scale the bubbles separately for landlord counts and listing shares
 for metric, row_label, y, value_format in q2_metric_rows:
     ax.text(-2.45, y, row_label, ha="left", va="center", fontsize=CHART_FONT_SIZE)
     row_max = float(q2_host_summary[metric].max())
@@ -1308,6 +1327,7 @@ In terms of letting activity, **`{python} f"{q2_multi_hosts_over_90_share_pct:.1
 The short-let rules were designed for residents to earn additional income while protecting long-term housing supply [@MayorLondon2023a]. Yet, such 'professional landlords' earn up to **`{python} q2_multi_hosts_over_90_income_pct_annual_text`** of London’s annual median income of £`{python} f"{LONDON_ANNUAL_MEDIAN_INCOME_GBP:,.0f}"` [(Figure 5)]{.underline}. This is well beyond the intended "extra income" shown by the occasional-lets, suggesting entrepreneurial activities.
 
 ```{python}
+# Group hosts by the highest estimated occupancy among their listings
 income_plot_data = q2_host_income.dropna(subset=["max_nights"]).copy()
 income_plot_data["occupied_night_band"] = np.where(
     income_plot_data["max_nights"].gt(Q2_OCCUPIED_NIGHTS_CUTOFF),
@@ -1315,7 +1335,7 @@ income_plot_data["occupied_night_band"] = np.where(
 )
 occupied_night_order = ["≤90 nights", ">90 nights"]
 
-fig, ax = plt.subplots(figsize=(12, 7))
+fig, ax = plt.subplots(figsize=(12, 9))
 sns.boxplot(
     data=income_plot_data,
     x="host_listing_group",
@@ -1325,24 +1345,26 @@ sns.boxplot(
     hue_order=occupied_night_order,
     showfliers=False,
     width=2 * HUE_BOX_WIDTH,
+    gap=0.5,
     palette=OCCUPIED_NIGHT_COLOURS,
     ax=ax,
 )
 income_medians = income_plot_data.groupby(
     ["host_listing_group", "occupied_night_band"], observed=True
 )["estimated_income_l365d"].median()
-ax.set_ylim(0, 255_000)
-income_label_y = 240_000
-income_y_ticks = np.arange(0, 255_001, 15_000)
+ax.set_ylim(0, 240_000)
+income_label_y = 216_000
+income_y_ticks = np.arange(0, 240_001, 30_000)
 ax.set_yticks(
     income_y_ticks,
     labels=[f"£{income:,.0f}" for income in income_y_ticks],
 )
+# Centre each median label above its box
 for group_index, host_group in enumerate(q2_host_group_order):
     for band_index, night_band in enumerate(occupied_night_order):
         median_revenue = income_medians.get((host_group, night_band))
         if pd.notna(median_revenue):
-            label_x = group_index + (band_index - 0.5) * 0.4
+            label_x = group_index + (band_index - 0.5) * HUE_BOX_WIDTH
             ax.text(
                 label_x,
                 income_label_y,
@@ -1355,10 +1377,10 @@ for group_index, host_group in enumerate(q2_host_group_order):
             )
 style_chart_axis(
     ax,
-    title="Figure 5. Estimated annual gross Airbnb revenue per host",
     xlabel="Host archetype",
     ylabel="Revenue per host over the past 365 days (£)",
 )
+ax.set_title("Figure 5. Estimated annual gross Airbnb revenue per host", pad=20)
 ax.set_xticks(
     range(len(q2_display_labels)),
     labels=q2_display_labels,
@@ -1372,12 +1394,12 @@ fig.legend(
     legend_labels,
     title="Highest listing occupancy per host",
     loc="center",
-    bbox_to_anchor=(0.5, 0.13),
+    bbox_to_anchor=(0.5, 0.105),
     ncol=3,
     frameon=False,
 )
 fig.text(0.5, 0.03, "Data source: Listings from InsideAirbnb, Annual median income from Office for National Statistics", ha="center", va="bottom", fontsize=CHART_FONT_SIZE, color="0.55")
-fig.subplots_adjust(bottom=0.35, top=0.90)
+fig.subplots_adjust(bottom=0.25, top=0.91)
 plt.show()
 ```
 
@@ -1403,6 +1425,7 @@ q2_borough_map[["total_listings", "professional_entire_home_listings"]] = (
         ["total_listings", "professional_entire_home_listings"]
     ].fillna(0)
 )
+# Use all listings in each borough as the denominator for Figure 6
 q2_borough_map["professional_share_pct"] = np.where(
     q2_borough_map["total_listings"].gt(0),
     100 * q2_borough_map["professional_entire_home_listings"]
@@ -1468,7 +1491,7 @@ However, its disadvantages outweigh them –
 Given the focus on tackling commercial activities, the Mayor could advocate for a **review of business rates to improve transparency of commercial short-let operations**. Data from the national registration scheme to guide targeted reviews in areas where Airbnb’s impact is most concentrated. Concurrently, **council tax reliefs could encourage landlords to return short-lets to the long-term rental market, directly addressing the underlying housing supply issues**. In this “carrot and stick” approach, both tools would require further assessment within the current planning and tax frameworks. 
 
 ```{python}
-# FIGURE 7: Calendar availability by landlord type
+# Figure 7: Calendar availability by landlord type
 fig, ax = plt.subplots(figsize=(12, 6))
 sns.boxplot(
     data=q3_figure7_data,
