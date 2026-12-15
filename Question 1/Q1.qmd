@@ -1183,7 +1183,7 @@ q2_multi_hosts_over_90_share_pct = (
     if q2_multi_host_count
     else np.nan
 )
-# Keep the same occupancy measure as Figure 5. Count each host once.
+# Aggregate each host once for the annual income estimate.
 q2_host_income = q2_known_listings.groupby("host_id").agg(
     host_listing_group=("host_listing_group", "first"),
     max_nights=("estimated_occupancy_l365d", "max"),
@@ -1371,52 +1371,7 @@ fig.subplots_adjust(bottom=0.28, top=0.88)
 plt.show()
 ```
 
-Reviewing letting activities [(Figure 5)]{.underline}, **`{python} f"{q2_multi_hosts_over_90_share_pct:.1f}"`**% of multi-listing hosts let out their properties for > 90 nights. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from the overall housing stock.
-
-```{python}
-plot_data = q2_listing_analysis.loc[
-    q2_listing_analysis["host_listing_group"].isin(q2_host_group_order)
-].dropna(subset=["estimated_occupancy_l365d"]).copy()
-
-fig, ax = plt.subplots(figsize=(8, 6))
-sns.boxplot(
-    data=plot_data,
-    x="host_listing_group",
-    hue="host_listing_group",
-    y="estimated_occupancy_l365d",
-    order=q2_host_group_order,
-    hue_order=q2_host_group_order,
-    showfliers=False,
-    dodge=False,
-    width=BOX_WIDTH,
-    palette=HOST_TYPE_COLOURS,
-    legend=False,
-    ax=ax,
-)
-style_chart_axis(
-    ax,
-    xlabel="Host archetype",
-    ylabel="Estimated occupied nights (past year)",
-)
-ax.set_xticks(
-    range(len(q2_display_labels)),
-    labels=q2_display_labels,
-    rotation=0,
-    ha="center",
-    fontsize=CHART_FONT_SIZE,
-)
-fig.suptitle(
-    "Figure 5: Occupancy patterns by host archetype",
-    fontsize=CHART_FONT_SIZE,
-)
-fig.text(0.5, 0.07, "Note: Estimated occupancy based on Airbnb's occupancy model", ha="center", va="bottom", fontsize=CHART_FONT_SIZE, color="0.55")
-fig.text(
-    0.5, 0.02, "Data source: Listings from InsideAirbnb",
-    ha="center", va="bottom", fontsize=CHART_FONT_SIZE, color="0.55",
-)
-fig.subplots_adjust(bottom=0.30, top=0.88)
-plt.show()
-```
+In terms of letting activity, **`{python} f"{q2_multi_hosts_over_90_share_pct:.1f}"`**% of multi-listing hosts let out their properties for > 90 nights [(Figure 5)]{.underline}. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from the overall housing stock.
 
 The short-let rules were designed for residents to earn additional income while protecting long-term housing supply [@MayorLondon2023a]. Yet, such 'professional landlords' earn up to **`{python} q2_multi_hosts_over_90_income_pct_annual_text`** of London’s annual median income of £`{python} f"{LONDON_ANNUAL_MEDIAN_INCOME_GBP:,.0f}"` [(Figure 5)]{.underline}. This is well beyond the intended "extra income" shown by the occasional-lets, suggesting entrepreneurial activities.
 
@@ -1444,35 +1399,28 @@ sns.boxplot(
 income_medians = income_plot_data.groupby(
     ["host_listing_group", "occupied_night_band"], observed=True
 )["estimated_income_l365d"].median()
-ax.set_ylim(bottom=0)
+ax.set_ylim(0, 255_000)
+income_label_y = 240_000
+income_y_ticks = np.arange(0, 255_001, 15_000)
+ax.set_yticks(
+    income_y_ticks,
+    labels=[f"£{income:,.0f}" for income in income_y_ticks],
+)
 for group_index, host_group in enumerate(q2_host_group_order):
     for band_index, night_band in enumerate(occupied_night_order):
         median_revenue = income_medians.get((host_group, night_band))
         if pd.notna(median_revenue):
             label_x = group_index + (band_index - 0.5) * 0.4
-            if night_band == ">90 nights":
-                ax.annotate(
-                    f"£{median_revenue:,.0f}",
-                    (label_x, median_revenue),
-                    xytext=(0, 5),
-                    textcoords="offset points",
-                    ha="center",
-                    va="bottom",
-                    fontsize=CHART_FONT_SIZE,
-                    fontweight="bold",
-                    zorder=5,
-                )
-            else:
-                ax.text(
-                    label_x,
-                    0,
-                    f"£{median_revenue:,.0f}",
-                    ha="center",
-                    va="bottom",
-                    fontsize=CHART_FONT_SIZE,
-                    fontweight="bold",
-                    zorder=5,
-                )
+            ax.text(
+                label_x,
+                income_label_y,
+                f"Median income =\n£{median_revenue:,.0f}",
+                ha="center",
+                va="bottom",
+                fontsize=CHART_FONT_SIZE - 2,
+                fontweight="bold",
+                zorder=5,
+            )
 style_chart_axis(
     ax,
     title="Figure 5. Estimated annual gross Airbnb revenue per host",
@@ -1485,9 +1433,19 @@ ax.set_xticks(
     fontsize=CHART_FONT_SIZE,
 )
 ax.axhline(LONDON_ANNUAL_MEDIAN_INCOME_GBP, ls="--", color="0.3", label=f"Annual median income in London (£{LONDON_ANNUAL_MEDIAN_INCOME_GBP:,})")
-ax.legend(title="Highest listing occupancy per host", frameon=False)
+legend_handles, legend_labels = ax.get_legend_handles_labels()
+ax.get_legend().remove()
+fig.legend(
+    legend_handles,
+    legend_labels,
+    title="Highest listing occupancy per host",
+    loc="center",
+    bbox_to_anchor=(0.5, 0.13),
+    ncol=3,
+    frameon=False,
+)
 fig.text(0.5, 0.03, "Data source: Listings from InsideAirbnb, Annual median income from Office for National Statistics", ha="center", va="bottom", fontsize=CHART_FONT_SIZE, color="0.55")
-fig.subplots_adjust(bottom=0.18, top=0.90)
+fig.subplots_adjust(bottom=0.35, top=0.90)
 plt.show()
 ```
 
