@@ -699,8 +699,13 @@ ax.set_xticks(positions, growth_comparison["borough"], rotation=90)
 ax.margins(x=0.015, y=0.13)
 ax.axhline(0, color="0.3", linewidth=0.8)
 style_chart_axis(
-    ax, title="Figure 2. Propopertion of Airbnb listing growth (2022) relative to housing stock growth (2022-2025)",
+    ax,
     ylabel="Listings growth as a ratio of housing stock growth",
+)
+fig.suptitle(
+    "Figure 2. Proportion of Airbnb listing growth (2022) relative to housing stock growth (2022-2025)",
+    fontsize=CHART_FONT_SIZE,
+    y=0.98,
 )
 london_average_line = ax.axhline(
     london_net_per_1000,
@@ -721,11 +726,16 @@ growth_legend_handles = [
 ]
 ax.legend(
     handles=[*growth_legend_handles, london_average_line],
-    loc="upper left",
-    bbox_to_anchor=(1.02, 1),
+    loc="upper right",
+    bbox_to_anchor=(0.99, 0.99),
     frameon=False,
+    fontsize=CHART_FONT_SIZE,
 )
-fig.text(0.5, -0.07, "Data source: Listings from InsideAirbnb, Housing stock data from Ministry of Housing, Communities and Local Government", ha="center", va="bottom", fontsize=CHART_FONT_SIZE, color="0.55")
+fig.text(
+    0.5, -0.07,
+    "Data source: Listings from InsideAirbnb, Housing stock data from Ministry of Housing, Communities and Local Government",
+    ha="center", va="bottom", fontsize=CHART_FONT_SIZE, color="0.55",
+)
 fig.subplots_adjust(bottom=0.30, right=0.82, top=0.90)
 plt.show()
 ```
@@ -798,7 +808,7 @@ if ratio_breaks:
         legend_kwds={
             "title": "Listings as % of housing stock",
             "loc": "lower left",
-            "bbox_to_anchor": (1.02, 0.05),
+            "bbox_to_anchor": (1.0, 0.04),
             "frameon": False,
         },
         missing_kwds={"color": "#dddddd", "label": "No data"},
@@ -809,11 +819,19 @@ if ratio_breaks:
     ]
     for legend_text, label in zip(ax.get_legend().get_texts(), class_labels):
         legend_text.set_text(label)
-ax.set_title("Figure 3: Airbnb listings as a proportion of housing stock")
-ax.text(
-    0.5, -0.07, "Data source: Listings from InsideAirbnb",
-    transform=ax.transAxes, ha="center", va="top",
-    fontsize=CHART_FONT_SIZE, color="0.55", clip_on=False,
+    legend = ax.get_legend()
+    if legend:
+        legend.get_title().set_fontsize(CHART_FONT_SIZE)
+        for legend_text in legend.get_texts():
+            legend_text.set_fontsize(CHART_FONT_SIZE)
+fig.suptitle(
+    "Figure 3: Airbnb listings as a proportion of housing stock",
+    fontsize=CHART_FONT_SIZE,
+    y=0.97,
+)
+fig.text(
+    0.5, 0.02, "Data source: Listings from InsideAirbnb",
+    ha="center", va="bottom", fontsize=CHART_FONT_SIZE, color="0.55",
 )
 plt.show()
 ```
