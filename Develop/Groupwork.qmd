@@ -133,9 +133,9 @@ def download_data(url):
         temp.rename(path)
     return path
 
-# Download the bibliography and citation style
+# Download the bibliography and citation style without displaying returned paths
 download_data(BASE_URL + "FSDS_proj_ref.bib")
-download_data(BASE_URL + "harvard-cite-them-right.csl")
+download_data(BASE_URL + "harvard-cite-them-right.csl");
 ```
 
 ```{python}
