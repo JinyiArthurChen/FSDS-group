@@ -55,7 +55,7 @@ def test_q1_percentage_of_handles_zero_denominators():
     from qmd_test_utils import load_qmd_symbols
 
     helpers = load_qmd_symbols(
-        ROOT / "Question 1" / "Q1.qmd",
+        ROOT / "Develop" / "Groupwork.qmd",
         {"percentage_of"},
         {},
     )
