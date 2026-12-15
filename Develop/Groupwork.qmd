@@ -96,11 +96,10 @@ Key findings and recommendations -
 ```{python}
 # LIBRARIES
 # This analysis uses the following libraries for data loading, cleaning, and visualisation
-import io
-import re
+import json
 from itertools import combinations
-from urllib.error import URLError
-from urllib.request import urlopen
+from pathlib import Path
+from urllib.request import urlretrieve
 import geopandas as gpd
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm
@@ -111,20 +110,29 @@ import seaborn as sns
 ```
 
 ```{python}
-# PUBLIC DATA SOURCES 
-# used in the analysis
+# Reuse downloaded files across questions and renders
+DATA_DIR = Path("data")
+DATA_DIR.mkdir(exist_ok=True)
+
+# Load data from URL
+SNAPSHOT_DATES = ["20220910", "20230906", "20240614", "20250615", "20260917"]
 BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
 
 GEOJSON_URL = BASE_URL + "London-neighbourhoods.geojson"
 
-INNER_OUTER_BOUNDARIES_URL = (
-    "https://data.london.gov.uk/download/2jrxd/"
-    "804d24b9-eb2f-4ba6-86ff-977e419d26c1/lp-falp-2006-inner-outer-london-shp.zip"
-)
 HOUSING_STOCK_URL = (
     "https://assets.publishing.service.gov.uk/media/"
     "6a0dcbb05c3c79da61662e38/LiveTable100.ods"
 )
+
+# Download each file once and reuse it on later runs
+def download_data(url):
+    path = DATA_DIR / Path(url).name
+    if not path.exists():
+        temp = DATA_DIR / (path.name + ".part")
+        urlretrieve(url, temp)
+        temp.rename(path)
+    return path
 ```
 
 ```{python}
@@ -274,7 +282,7 @@ To investigate the Opposition’s assertion, this report examines two dimensions
 # Function to count each listing ID at most once per snapshot
 def read_listings_file(filename, data_date):
     listings = pd.read_csv(
-        BASE_URL + filename,
+        download_data(BASE_URL + filename),
         usecols=["id", "neighbourhood_cleansed"],
         dtype={"id": "string"},
     ).rename(columns={"id": "listing_id", "neighbourhood_cleansed": "borough"})
@@ -349,34 +357,12 @@ def jenks_breaks(values, max_classes=5):
 ```{python}
 # DATA LOADING AND CLEANING 
 
-# Load AIRBNB LISTINGS dataset
-## Read the directory index once to find the snapshot filenames
-listing_index = urlopen(BASE_URL).read().decode("utf-8")
-
-listing_files = [
-    (
-        filename,
-        pd.to_datetime(
-            re.match(r"\d{4}-?\d{2}-?\d{2}", filename)
-            .group()
-            .replace("-", ""),
-            format="%Y%m%d",
-            errors="coerce",
-        ),
-    )
-    for filename in sorted(set(re.findall(
-        r"\d{4}-?\d{2}-?\d{2}-London-listings\.csv\.gz",
-        listing_index,
-    )))
-]
-
-## Select dates before downloading the CSVs so only the annual snapshots are read
-snapshot_files = pd.DataFrame(listing_files, columns=["filename", "data_date"])
+# Pair the five CASA listings files with their snapshot dates
+snapshot_files = pd.DataFrame({
+    "filename": [f"{date}-London-listings.csv.gz" for date in SNAPSHOT_DATES],
+    "data_date": pd.to_datetime(SNAPSHOT_DATES, format="%Y%m%d"),
+})
 snapshot_files["year"] = snapshot_files["data_date"].dt.year
-snapshot_files = snapshot_files.loc[snapshot_files["year"].between(2022, 2026)]
-# Keep the latest snapshot in each year
-latest_dates = snapshot_files.groupby("year")["data_date"].transform("max")
-snapshot_files = snapshot_files.loc[snapshot_files["data_date"].eq(latest_dates)]
 
 listings_all = pd.concat(
     [read_listings_file(row.filename, row.data_date) for row in snapshot_files.itertuples()],
@@ -386,7 +372,7 @@ listings_all = pd.concat(
 # Load the HOUSING STOCK dataset 
 ## using the ODF engine
 housing_workbook = pd.ExcelFile(
-    io.BytesIO(urlopen(HOUSING_STOCK_URL, timeout=60).read()),
+    download_data(HOUSING_STOCK_URL),
     engine="odf",
 )
 ```
@@ -394,21 +380,9 @@ housing_workbook = pd.ExcelFile(
 ```{python}
 # BOUNDARIES GEOMETRY
 
-# Load neighbourhood/borough polygons from GEOJSON file
-neighbourhoods = gpd.read_file(GEOJSON_URL)
-
-# Load Inner and Outer London boundaries
-# Download zipped Inner and Outer London shapefile and 
-# align CRS with neighbourhoods
-
-try:
-    with urlopen(INNER_OUTER_BOUNDARIES_URL, timeout=60) as response:
-        london_boundaries = gpd.read_file(io.BytesIO(response.read()))
-    inner_london_outline = london_boundaries.loc[london_boundaries["Designated"].eq("Inner")]
-    inner_london_outline = inner_london_outline.to_crs(neighbourhoods.crs)
-except (URLError, TimeoutError):
-    inner_london_outline = None
-
+# Read the cached GeoJSON using its WGS84 longitude and latitude coordinates
+with download_data(GEOJSON_URL).open(encoding="utf-8") as source:
+    neighbourhoods = gpd.GeoDataFrame.from_features(json.load(source), crs="EPSG:4326")
 ```
 
 ```{python}
@@ -452,10 +426,9 @@ borough_boundaries["london_area"] = borough_boundaries["area_key"].map(
     london_area_by_key
 )
 
-# Dissolve Inner London boroughs to get one outline if the download failed.
-if inner_london_outline is None:
-    inner_boroughs = borough_boundaries.loc[borough_boundaries["london_area"].eq("Inner London")]
-    inner_london_outline = inner_boroughs.dissolve()
+# Reuse the borough polygons for the Inner London outline
+inner_boroughs = borough_boundaries.loc[borough_boundaries["london_area"].eq("Inner London")]
+inner_london_outline = inner_boroughs.dissolve()
 ```
 
 ```{python}
@@ -811,7 +784,7 @@ plt.show()
 # Estimate 90-night-limit exceedances from the latest listing snapshot
 q1_regulatory_snapshot = snapshot_files.loc[snapshot_files["data_date"].idxmax()]
 q1_regulatory_listings = pd.read_csv(
-    BASE_URL + q1_regulatory_snapshot["filename"],
+    download_data(BASE_URL + q1_regulatory_snapshot["filename"]),
     usecols=[
         "id", "room_type", "estimated_occupancy_l365d", "neighbourhood_cleansed"
     ],
@@ -878,7 +851,7 @@ Q2_SOURCE_COLUMNS = [
 # Read one Inside Airbnb snapshot while preserving identifiers as text.
 def read_q2_listings_file(filename):
     q2_raw = pd.read_csv(
-        BASE_URL + filename,
+        download_data(BASE_URL + filename),
         usecols=lambda column: column in Q2_SOURCE_COLUMNS,
         dtype="string",
         low_memory=False,
@@ -1028,7 +1001,7 @@ q2_snapshot_date = q2_snapshot["data_date"]
 # Read 500,000 rows at a time to keep the large CSV files within memory
 review_parts = []
 for chunk in pd.read_csv(
-    q2_reviews_url, usecols=["listing_id", "date"], dtype={"listing_id": "string"},
+    download_data(q2_reviews_url), usecols=["listing_id", "date"], dtype={"listing_id": "string"},
     chunksize=500_000,
 ):
     chunk["date"] = pd.to_datetime(chunk["date"], errors="coerce")
@@ -1050,7 +1023,7 @@ q2_review_counts = (
 # Count available days per listing over the 365 days starting on the snapshot date
 calendar_parts = []
 for chunk in pd.read_csv(
-    q2_calendar_url, usecols=["listing_id", "date", "available"],
+    download_data(q2_calendar_url), usecols=["listing_id", "date", "available"],
     dtype={"listing_id": "string"}, chunksize=500_000,
 ):
     chunk["date"] = pd.to_datetime(chunk["date"], errors="coerce")
