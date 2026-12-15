@@ -51,8 +51,6 @@ jupyter:
 
 We, Data Orbiters, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where a Large Language Model such as ChatGPT has been used we confirm that we have made its contribution to the final submission clear.
 
-Date:
-
 Project Group Members: 
 
 | Name                 | Student Number | Email              
@@ -86,9 +84,13 @@ This report unpacks the underlying messages of the Opposition’s statements and
 Key findings and recommendations: 
 
 * Airbnb’s growth and impact is concentrated in inner London boroughs, which should form the focus of action.  
+
 * Many entire-home listings, predominantly by multi-listing hosts, appear to contravene the 90-night limit. 
+
 * Instead of blanket registration and increased council tax, measures should target commercial hosts and localised hotspots, protecting ordinary Londoners.  
+
 * Short-let policies should sit within the housing and social mobility agenda. 
+
 * The circumstances of the advisor’s letting activity should be investigated independently.     
 
 ```{python}
@@ -667,7 +669,7 @@ Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_g
 
 * Inner London boroughs saw listings grow faster than housing stock. 
 *  Areas such as Westminster, Kensington and Chelsea, Camden and Hammersmith and Fulham registered the highest listings-housing growth ratios, attributable to their unique housing context and characteristics.
-* As of 2026, Airbnb listings were equivalent to **`{python} f"{q1_inner_listing_stock_pct:.1f}"`**% of housing stock in inner London boroughs, against **`{python} f"{q1_outer_listing_stock_pct:.1f}"`**% in outer London boroughs.
+* As of 2026, Airbnb listings were equivalent to **`{python} f"{q1_inner_listing_stock_pct:.1f}"`**% of housing stock in inner London boroughs, compared to **`{python} f"{q1_outer_listing_stock_pct:.1f}"`**% in outer London boroughs.
 
 ```{python}
 # Figure 2 measures net change against the 2022 dwelling stock.
@@ -703,7 +705,7 @@ style_chart_axis(
     ylabel="Listings growth as a ratio of housing stock growth",
 )
 fig.suptitle(
-    "Figure 2. Proportion of Airbnb listing growth (2022) relative to housing stock growth (2022-2025)",
+    "Figure 2. Proportion of Airbnb listing growth (2022-2026) relative to housing stock growth (2022-2025)",
     fontsize=CHART_FONT_SIZE,
     y=0.98,
 )
@@ -887,11 +889,11 @@ q1_over_90_inner_borough_text = ", ".join(
 
 Approximately **`{python} f"{q1_over_90_listing_count:,.0f}"`** entire-home listings, or **`{python} f"{q1_over_90_listing_share_pct:.0f}"`**% of entire-home listings, were let for > 90 nights a year, and concentrated in **`{python} q1_over_90_inner_borough_text`**. Further, landlords are found to be creating multiple listings for their properties to get around the rules for short-lets [@Benjamin2025].
 
-However, additional work is required to untangle the complexities of regulatory contravention –  
+However, there are underlying complexities of regulatory contravention that must be untangled by –  
  
-* **Cross-examine records of planning permissions.** To ascertain the numbers of homes and hosts involved, and avoid potential overstating breaches which could fuel the Opposition’s claim. 
+* **Cross-examining records of planning permissions.** To ascertain the numbers of homes and hosts involved, and avoid potential overstating breaches which could fuel the Opposition’s claim. 
 
-* **Align how regulatory compliance is measured.** The listing-based approach by Airbnb could potentially underestimate the scale of breaches defined by the regulation which applies per property.    
+* **Aligning how regulatory compliance is measured.** The listing-based approach by Airbnb could potentially underestimate the scale of breaches defined by the regulation which applies per property.    
 
 **The Mayor should remain cautious about quantifying breaches, but could leverage this  preliminary evidence to propose policy improvements.**  
 
@@ -1286,8 +1288,8 @@ Entire-home listings matter most, as they potentially remove homes from long-ter
 
 Two host archetypes are evident [(Figure 4)]{.underline} – 
 
-* **Single listing** (one Airbnb listing) – **`{python} f"{q2_single_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings.
-* **Multi-listing hosts / professional landlords** (two or more Airbnb listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, potentially indicating commercial intermediaries managing properties for others or across multiple Airbnb accounts.
+* **Single listing** (one entire-home listing) – **`{python} f"{q2_single_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings.
+* **Multi-listing hosts / professional landlords** (two or more entire-home listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, potentially indicating commercial intermediaries managing properties for others or across multiple Airbnb accounts.
 
 ```{python}
 # Single- and multi-listing groups and consistent colours across figures.
@@ -1314,13 +1316,13 @@ q2_host_summary["listing_share_percent"] = (
 
 # Draw the same group data as two rows of value-labelled bubbles.
 q2_display_labels = [
-    "Single listing\n(1 Airbnb listing)",
-    "Multi listing\n(2+ Airbnb listings)",
+    "Single listing\n(1 entire-home listing)",
+    "Multi listing\n(2+ entire-home listings)",
 ]
 q2_bubble_positions = [0.3, 2.4]
 q2_metric_rows = [
     ("host_count", "Number of landlords", 1, "count"),
-    ("listing_share_percent", "Entire-home listings (% of total)", 0, "percent"),
+    ("listing_share_percent", "% of entire-home listings held", 0, "percent"),
 ]
 fig, ax = plt.subplots(figsize=(11, 6))
 for metric, row_label, y, value_format in q2_metric_rows:
@@ -1416,7 +1418,7 @@ fig.subplots_adjust(bottom=0.30, top=0.88)
 plt.show()
 ```
 
-The short-let rules were designed for residents to earn additional income while protecting long-term housing supply [@MayorLondon2023a]. Yet, such 'professional landlords' earn up to **`{python} q2_multi_hosts_over_90_income_pct_annual_text`** of London’s annual median income of £`{python} f"{LONDON_ANNUAL_MEDIAN_INCOME_GBP:,.0f}"` [(Figure 6)]{.underline}. This is well beyond the intended "extra income" shown by the occasional-lets, suggesting entrepreneurial activities.
+The short-let rules were designed for residents to earn additional income while protecting long-term housing supply [@MayorLondon2023a]. Yet, such 'professional landlords' earn up to **`{python} q2_multi_hosts_over_90_income_pct_annual_text`** of London’s annual median income of £`{python} f"{LONDON_ANNUAL_MEDIAN_INCOME_GBP:,.0f}"` [(Figure 5)]{.underline}. This is well beyond the intended "extra income" shown by the occasional-lets, suggesting entrepreneurial activities.
 
 ```{python}
 income_plot_data = q2_host_income.dropna(subset=["max_nights"]).copy()
@@ -1473,7 +1475,7 @@ for group_index, host_group in enumerate(q2_host_group_order):
                 )
 style_chart_axis(
     ax,
-    title="Figure 6. Estimated annual gross Airbnb revenue per host",
+    title="Figure 5. Estimated annual gross Airbnb revenue per host",
     xlabel="Host archetype",
     ylabel="Revenue per host over the past 365 days (£)",
 )
@@ -1491,7 +1493,7 @@ plt.show()
 
 #### [2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal]{.underline}
 
-Using this definition, **`{python} f"{q2_professional_entire_home_count:,.0f}"`** entire-home listings, or **`{python} f"{q2_professional_entire_home_share_pct:.1f}"`**% of all entire-home listings, could be affected, particularly by increased council tax. These listings are largely located in **`{python} q2_professional_borough_text`** [(Figure 7)]{.underline}, not necessarily in all areas of largest Airbnb listing growth (Section 1).
+Using this definition, **`{python} f"{q2_professional_entire_home_count:,.0f}"`** entire-home listings, or **`{python} f"{q2_professional_entire_home_share_pct:.1f}"`**% of all entire-home listings, could be affected, particularly by increased council tax. These listings are largely located in **`{python} q2_professional_borough_text`** [(Figure 6)]{.underline}, not necessarily in all areas of largest Airbnb listing growth (Section 1).
 
 ```{python}
 q2_listing_analysis["area_key"] = normalise_area(q2_listing_analysis["borough"])
@@ -1528,7 +1530,7 @@ plot_borough_choropleth(
     missing_kwds={"color": "#dddddd", "label": "No listings / no data"},
 )
 ax.set_title(
-    "Figure 7: Potential areas of impact: Distribution of entire-home listings held by multi-listing (professional) hosts",
+    "Figure 6: Potential areas of impact: Distribution of entire-home listings held by multi-listing (professional) hosts",
     fontsize=CHART_FONT_SIZE,
     pad=14,
 )
@@ -1554,7 +1556,7 @@ The proposal has three weaknesses –
 
 * **Poses administrative risk.** The potential scale of hosts and properties affected could be wrongly estimated, imposing real costs on the government and residents.  
 
-The Mayor could propose to further shape the upcoming national registration scheme. It could be leveraged as the vehicle to tighten synchronisation of registrations, by requiring every listing to carry its property registration numbers. This would align compliance measurements with the property-based rule, sharpen estimates of commercial activity and reduce administrative friction. The Cabinet Office’s data-sharing partnership with Airbnb on social housing fraud [@GOVUK2026b] offers a plausible model that could be extended for short-let compliance. 
+The Mayor could propose to further shape the upcoming national registration scheme. It could be leveraged as the vehicle to tighten synchronisation of registrations, by mandating every listing to carry its property registration numbers. This would align compliance measurements with the property-based rule, sharpen estimates of commercial activity and reduce administrative friction. The Cabinet Office’s data-sharing partnership with Airbnb on social housing fraud [@GOVUK2026b] offers a plausible model that could be extended for short-let compliance. 
 
 #### [3.2	Higher council tax]{.underline}
 The proposal has two advantages –  
@@ -1569,11 +1571,11 @@ However, its disadvantages outweigh them –
 
 * **Uncertain effect on behaviour.** Higher council tax may be negligible against 'professional landlord’ earnings or passed on to guests. Increased tax revenues may do little in addressing the underlying issues surrounding Airbnb’s impact. 
 
-* **Avoidable through business rates.** Properties available for 140+ days and let for 70+ nights can move to business rates and/ or claim small business rate relief  [@GOVUK2026a]. **`{python} f"{q3_qualifying_host_share:.1f}"`**% of 'professional landlords’ could qualify [(Figure 8)]{.underline}. Higher council tax could push landlords down this route to pay less, perpetuating and legitimising such commercial practices.
+* **Avoidable through business rates.** Properties available for 140+ days and let for 70+ nights can move to business rates and/ or claim small business rate relief  [@GOVUK2026a]. **`{python} f"{q3_qualifying_host_share:.1f}"`**% of 'professional landlords’ could qualify [(Figure 7)]{.underline}. Higher council tax could push landlords down this route to pay less, perpetuating and legitimising such commercial practices.
 
 * **Negatively public perception.** A board-wide increase may be seen to contradict the policy intent for Londoners to earn supplementary income. 
 
-Given the focus on tackling commercial activities, the Mayor could advocate for a review of business rates to improve transparency of commercial short-let operations. Data from the national registration scheme to guide targeted reviews in areas where Airbnb’s impact is most concentrated. Concurrently, council tax reliefs could encourage landlords to return short-lets to the long-term rental market, directly addressing the underlying housing supply issues. In this “carrot and stick” approach, both tools would require further assessment within the current planning and tax frameworks. 
+Given the focus on tackling commercial activities, the Mayor could advocate for a **review of business rates to improve transparency of commercial short-let operations**. Data from the national registration scheme to guide targeted reviews in areas where Airbnb’s impact is most concentrated. Concurrently, **council tax reliefs could encourage landlords to return short-lets to the long-term rental market, directly addressing the underlying housing supply issues**. In this “carrot and stick” approach, both tools would require further assessment within the current planning and tax frameworks. 
 
 ```{python}
 # FIGURE 7: Calendar availability by landlord type
@@ -1608,7 +1610,7 @@ ax.set_xticks(
 ax.set_ylim(0, 365)
 style_chart_axis(
     ax,
-    title="Figure 8: Calendar availability by host archetype",
+    title="Figure 7: Calendar availability by host archetype",
     xlabel="Host archetype",
     ylabel="Available days in the next 365 days",
 )
@@ -1626,27 +1628,32 @@ plt.show()
 Our analyses recommend regulating where Airbnb activities concentrate (spatial), alongside the current 90-night limit (temporal). This approach is –  
 
 * **Evidence-based.** Measures grounded on observed local impacts.  
+
 * **Targeted.** Intervention focused on priority areas, not apply broad measures for little gains. 
+
 * **Proportionate.** Places costs on commercial operators, while protecting occasional hosts. 
 
 **Occasional hosts are protected, households in hotspot boroughs could gain, while commercial operators bear the costs. In parallel, the Mayor should reaffirm support for affordable housing, a systemic issue that cannot be solved by short-let regulation alone.** 
 
-# 4.	Navigating our way forward on housing and social mobility in London 
+## 4.	Navigating our way forward on housing and social mobility in London 
 
 The story reflects the complexities of London’s short-let market. Airbnb drives tourism benefits but also contributes to the city’s housing challenge in some ways. However, this need not be a zero-sum game.  
 
 **The opportunity lies in negotiating the conditions for short-lets such as Airbnb to co-exist sustainably with London’s housing market. Integrating short-let regulations into the housing and social mobility agenda would serve Londoners better.** This means –  
 
 * **Distinguishing** occasional home-sharing from commercial operations. 
+
 * **Calibrating** measures fairly, holding commercial operators accountable while allowing ordinary residents to maintain a source of supplementary income.  
+
 * **Supporting** local councils in making data-informed decisions about the impact to their communities and environment. 
+
 * **Improving** regulatory compliance to protect Londoners’ access to long-term affordable housing.  
 
 Short-lets can then remain a sustainable part of London’s economy, supporting tourism, housing needs and social mobility. 
 
 Finally, as a matter of ethics, the advisor’s multiple property ownership and council housing letting activity should be independently investigated and until then, the advisor should be recused from this policy debate to avoid conflict of interest. The Mayor’s office must hold itself to higher standards and maintain public accountability on this issue.  
 
-# 5. 	Data limitations 
+## 5. 	Data limitations 
 
 Listings data can only be treated as best-available estimates, as –  
 
@@ -1654,9 +1661,11 @@ Listings data can only be treated as best-available estimates, as –
 * Non-clarity in availability metric and dependency on hosts' calendar updates make true estimates of associated variables such as occupancy, bookings and income challenging.
 * The data is a snapshot of listings, which may obscure temporal or dynamic changes such as seasonal availability. 
 
- Data cleaning procedures and computation methods have mitigated these issues where possible. Hence, while the report may remain inconclusive given the current data limitations, it gives a top-line sense on the spatial pattern of findings that could provide potential policy directions.   
+Data cleaning procedures and computation methods have mitigated these issues where possible. Hence, while the report may remain inconclusive given the current data limitations, it gives a top-line sense on the spatial pattern of findings that could provide potential policy directions.   
 
+{{< pagebreak >}}
 
+# References 
 
 
 
