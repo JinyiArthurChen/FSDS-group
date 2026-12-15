@@ -1457,7 +1457,7 @@ However, its disadvantages outweigh them –
 
 * **Negatively public perception.** A board-wide increase may be seen to contradict the policy intent for Londoners to earn supplementary income, especially for landlords operating within regulations. 
 
-Given the focus on tackling commercial activities, the Mayor could advocate for a **review of business rates to improve transparency of commercial short-let operations**. Data from the national registration scheme to guide targeted reviews to formulate a proportionate approach focused on areas where Airbnb’s impact is most concentrated. Concurrently, **council tax reliefs could encourage landlords to return short-lets to the long-term rental market, directly addressing the underlying housing supply issues**. In this “carrot and stick” approach, both tools would require further assessment within the current planning and tax frameworks. 
+Given the focus on tackling commercial activities, the Mayor could advocate for a **review of business rates to improve transparency of commercial short-let operations**. Data from the national registration scheme could guide targeted reviews to formulate a proportionate approach focused on areas where Airbnb’s impact is most concentrated. Concurrently, **council tax reliefs could encourage landlords to return short-lets to the long-term rental market, directly addressing the underlying housing supply issues**. In this “carrot and stick” approach, both tools would require further assessment within the current planning and tax frameworks. 
 
 ```{python}
 # Figure 7: Calendar availability by landlord type
