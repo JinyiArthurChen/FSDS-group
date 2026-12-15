@@ -115,15 +115,12 @@ DATA_DIR = Path("data")
 DATA_DIR.mkdir(exist_ok=True)
 
 # Load data from URL
+# Data sources
 SNAPSHOT_DATES = ["20220910", "20230906", "20240614", "20250615", "20260917"]
-BASE_URL = "https://orca.casa.ucl.ac.uk/~jreades/data/"
+BASE_URL = "https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/main/Develop/data/"
 
 GEOJSON_URL = BASE_URL + "London-neighbourhoods.geojson"
-
-HOUSING_STOCK_URL = (
-    "https://assets.publishing.service.gov.uk/media/"
-    "6a0dcbb05c3c79da61662e38/LiveTable100.ods"
-)
+HOUSING_STOCK_URL = BASE_URL + "LiveTable100.ods"
 
 # Download each file once and reuse it on later runs
 def download_data(url):
