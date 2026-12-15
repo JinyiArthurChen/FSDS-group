@@ -1,7 +1,7 @@
 ---
 date: last-modified
-bibliography: FSDS_proj_ref.bib
-csl: harvard-cite-them-right.csl
+bibliography: https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/d89673d391823c7080889b13fa02ce003320cb9b/Develop/FSDS_proj_ref.bib
+csl: https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/d89673d391823c7080889b13fa02ce003320cb9b/Develop/harvard-cite-them-right.csl
 title: Data Orbiter's Group Project
 execute:
   echo: false
@@ -81,7 +81,7 @@ Amidst the election and against long-standing housing issues [@GLA2026], the lea
 
 This report unpacks the underlying messages of the Opposition’s statements and recommends ways to manage the impact of Airbnb’s growth. The Mayor is advised to dissociate the story leak from the policy debate and instead (i) provide the public clear facts about Airbnb’s impact, and (ii) evaluate if the Opposition’s proposals address the underlying issues. 
 
-Key findings and recommendations: 
+Key findings and recommendations -  
 
 * Airbnb’s growth and impact is concentrated in inner London boroughs, which should form the focus of action.  
 
@@ -642,16 +642,16 @@ fig.text(0.5, 0.045, "Data source: Listings from InsideAirbnb", ha="center", va=
 plt.show()
 ```
 
-Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_growth_pct:.1f}"`**% from `{python} f"{q1_housing_total_2022 / 1_000_000:.1f}"` million to `{python} f"{q1_housing_total_2025 / 1_000_000:.1f}"` million. Comparing the growth between listings and housing stock [(Figure 2)]{.underline}.
+Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_growth_pct:.1f}"`**% from `{python} f"{q1_housing_total_2022 / 1_000_000:.1f}"` million to `{python} f"{q1_housing_total_2025 / 1_000_000:.1f}"` million. Comparing the growth between listings and housing stock [(Figure 2)]{.underline},
 
 * Inner London boroughs saw listings grow faster than housing stock. 
-*  Areas such as Westminster, Kensington and Chelsea, Camden and Hammersmith and Fulham registered the highest listings-housing growth ratios, attributable to their unique housing context and characteristics.
+*  Areas such as **Westminster, Kensington and Chelsea, Camden and Hammersmith and Fulham** registered the highest listings-housing growth ratios, attributable to their unique housing context and characteristics.
 * As of 2026, Airbnb listings were equivalent to **`{python} f"{q1_inner_listing_stock_pct:.1f}"`**% of housing stock in inner London boroughs, compared to **`{python} f"{q1_outer_listing_stock_pct:.1f}"`**% in outer London boroughs.
 
 ```{python}
 # Figure 2 measures net change against the 2022 dwelling stock
 # Use ChatGPT to refine the formula for net change per 1,000 dwellings to avoid division by zero
-#At first I think it should just calculate and compare the total growth of Listing and Housing stock, but then I realised that it doesn't mean that the number of housing growth can link to the number of Airbnb listing growth because some value are very wierd such as City of London. I think that because goverment won't want borough such as City of London or Kensington and Chelsea have that much new house be built, that may cause price decrease(Got the idea from Urban Theory System reading). But the Airbnb increase rapidly in those borough due to landlords change old house to Airbnb for make money. I don't know how to measure it so I ask ChatGPT to help me to refine my formula.
+#The initial idea was a direct comparison of the total growth of Listing and Housing stock, but it does not mean that the number of housing growth can directly link to the number of Airbnb listing growth because some values are outliers such as City of London. Plausibly, the goverment may not want borough such as City of London or Kensington and Chelsea have that much new housing that may cause price decrease (idea from Urban Theory System reading). But the Airbnb increase rapidly in those borough due to landlords converting to Airbnb to make money. ChatGPT's help was sought to help me to refine my formula.
 growth_comparison = borough_boundaries.set_index("area_key")[["borough", "london_area"]].copy()
 net_listings = q1_inline_listing_counts[2026] - q1_inline_listing_counts[2022]
 base_dwellings = q1_inline_housing_counts[2022]
@@ -1008,7 +1008,8 @@ def build_q2_host_profiles(source_listings):
 
 The Opposition proposes to take back ‘control’ by requiring all ‘professional landlords’ to register their properties and pay increased council tax. However, ‘professional landlords’ is undefined, making the policies difficult to understand, apply consistently or measure. We examine –  
 
-* **Scope.** Who counts and how large this group is.  
+* **Scope.** Who counts and how large this group is. 
+
 * **Impact.** How many properties and where.  
 
 ```{python}
@@ -1244,6 +1245,7 @@ Entire-home listings matter most, as they potentially remove homes from long-ter
 Two host archetypes are evident [(Figure 4)]{.underline} – 
 
 * **Single listing** (one entire-home listing) – **`{python} f"{q2_single_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_single_entire_home_share_pct:.1f}"`**% of entire-home listings.
+
 * **Multi-listing hosts / professional landlords** (two or more entire-home listings) – **`{python} f"{q2_multi_host_count:,.0f}"`** landlords; their listings account for **`{python} f"{q2_multi_entire_home_share_pct:.1f}"`**% of entire-home listings. Of these, **`{python} f"{q2_multi_host_over_50_share_pct:.1f}"`**% (**`{python} f"{q2_multi_host_over_50_count:,.0f}"`** of **`{python} f"{q2_multi_host_count:,.0f}"`**) operate more than 50 Airbnb listings each, some under company-like names, potentially indicating commercial intermediaries managing properties for others or across multiple Airbnb accounts.
 
 ```{python}
@@ -1324,7 +1326,7 @@ fig.subplots_adjust(bottom=0.28, top=0.88)
 plt.show()
 ```
 
-In terms of letting activity, **`{python} f"{q2_multi_hosts_over_90_share_pct:.1f}"`**% of multi-listing hosts let out their properties for > 90 nights [(Figure 5)]{.underline}. While fewer than single-listing hosts, they appear to create larger impacts with prolonged removal from the overall housing stock.
+In terms of letting activities, **`{python} f"{q2_multi_hosts_over_90_share_pct:.1f}"`**% of multi-listing hosts let out their properties for > 90 nights [(Figure 5)]{.underline}. While fewer than single-listing hosts, they would create larger impacts with prolonged removal from the overall housing stock.
 
 The short-let rules were designed for residents to earn additional income while protecting long-term housing supply [@MayorLondon2023a]. Yet, such 'professional landlords' earn up to **`{python} q2_multi_hosts_over_90_income_pct_annual_text`** of London’s annual median income of £`{python} f"{LONDON_ANNUAL_MEDIAN_INCOME_GBP:,.0f}"` [(Figure 5)]{.underline}. This is well beyond the intended "extra income" shown by the occasional-lets, suggesting entrepreneurial activities.
 
@@ -1405,9 +1407,11 @@ fig.subplots_adjust(bottom=0.25, top=0.91)
 plt.show()
 ```
 
+**Based on the above, this report conservatively defines a ‘professional landlord’ as a host with two or more entire-home listings.** 
+
 #### [2.2 Sizing up the scale of properties that could be impacted by the Opposition’s proposal]{.underline}
 
-Using this definition, **`{python} f"{q2_professional_entire_home_count:,.0f}"`** entire-home listings, or **`{python} f"{q2_professional_entire_home_share_pct:.1f}"`**% of all entire-home listings, could be affected, particularly by increased council tax. These listings are largely located in **`{python} q2_professional_borough_text`** [(Figure 6)]{.underline}, not necessarily in all areas of largest Airbnb listing growth (Section 1).
+Using this definition, **`{python} f"{q2_professional_entire_home_count:,.0f}"`** entire-home listings, or **`{python} f"{q2_professional_entire_home_share_pct:.1f}"`**% of all entire-home listings, could be affected particularly by increased council tax. These listings are largely located in **`{python} q2_professional_borough_text`** [(Figure 6)]{.underline}, and not necessarily in all areas of largest Airbnb listing growth (Section 1).
 
 ```{python}
 q2_listing_analysis["area_key"] = normalise_area(q2_listing_analysis["borough"])
@@ -1457,7 +1461,7 @@ ax.text(
 plt.show()
 ```
 
-## 3.	The Opposition’s proposals: How can they be truly benefit London? 
+## 3.	The Opposition’s proposals: How can they be truly beneficial for London? 
 
 The proposals appear to rightly target commercial activities but leave several practical questions unanswered, particularly the risk of creating unintended consequences for ordinary households seeking homes, hosts, local businesses, the platform and government.  
 
@@ -1488,7 +1492,7 @@ However, its disadvantages outweigh them –
 
 * **Avoidable through business rates.** Properties available for 140+ days and let for 70+ nights can move to business rates and/ or claim small business rate relief  [@GOVUK2026a]. **`{python} f"{q3_qualifying_host_share:.1f}"`**% of 'professional landlords’ could qualify [(Figure 7)]{.underline}. Higher council tax could push landlords down this route to pay less, perpetuating and legitimising such commercial practices.
 
-* **Negatively public perception.** A board-wide increase may be seen to contradict the policy intent for Londoners to earn supplementary income. 
+* **Negatively public perception.** A board-wide increase may be seen to contradict the policy intent for Londoners to earn supplementary income, especially for landlords operating within regulations. 
 
 Given the focus on tackling commercial activities, the Mayor could advocate for a **review of business rates to improve transparency of commercial short-let operations**. Data from the national registration scheme to guide targeted reviews in areas where Airbnb’s impact is most concentrated. Concurrently, **council tax reliefs could encourage landlords to return short-lets to the long-term rental market, directly addressing the underlying housing supply issues**. In this “carrot and stick” approach, both tools would require further assessment within the current planning and tax frameworks. 
 
