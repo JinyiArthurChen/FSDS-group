@@ -650,6 +650,8 @@ Housing stock grew modestly over the same period, by **`{python} f"{q1_housing_g
 
 ```{python}
 # Figure 2 measures net change against the 2022 dwelling stock
+# Use ChatGPT to refine the formula for net change per 1,000 dwellings to avoid division by zero
+#At first I think it should just calculate and compare the total growth of Listing and Housing stock, but then I realised that it doesn't mean that the number of housing growth can link to the number of Airbnb listing growth because some value are very wierd such as City of London. I think that because goverment won't want borough such as City of London or Kensington and Chelsea have that much new house be built, that may cause price decrease(Got the idea from Urban Theory System reading). But the Airbnb increase rapidly in those borough due to landlords change old house to Airbnb for make money. I don't know how to measure it so I ask ChatGPT to help me to refine my formula.
 growth_comparison = borough_boundaries.set_index("area_key")[["borough", "london_area"]].copy()
 net_listings = q1_inline_listing_counts[2026] - q1_inline_listing_counts[2022]
 base_dwellings = q1_inline_housing_counts[2022]
