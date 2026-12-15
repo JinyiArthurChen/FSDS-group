@@ -117,7 +117,7 @@ DATA_DIR.mkdir(exist_ok=True)
 # Load data from URL
 # Data sources
 SNAPSHOT_DATES = ["20220910", "20230906", "20240614", "20250615", "20260917"]
-BASE_URL = "https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/main/Develop/data/"
+BASE_URL = "https://github.com/JinyiArthurChen/FSDS-group/releases/download/data-v1.0/"
 
 GEOJSON_URL = BASE_URL + "London-neighbourhoods.geojson"
 HOUSING_STOCK_URL = BASE_URL + "LiveTable100.ods"
@@ -130,14 +130,10 @@ def download_data(url):
         urlretrieve(url, temp)
         temp.rename(path)
     return path
-```
 
-```{python}
 # Download the bibliography and citation style
-REF_URL = "https://raw.githubusercontent.com/JinyiArthurChen/FSDS-group/main/Develop/"
-
-download_data(REF_URL + "FSDS_proj_ref.bib")
-download_data(REF_URL + "harvard-cite-them-right.csl")
+download_data(BASE_URL + "FSDS_proj_ref.bib")
+download_data(BASE_URL + "harvard-cite-them-right.csl")
 ```
 
 ```{python}
