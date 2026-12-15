@@ -117,6 +117,8 @@ DATA_DIR.mkdir(exist_ok=True)
 # Load data from URL
 # Data sources
 SNAPSHOT_DATES = ["20220910", "20230906", "20240614", "20250615", "20260917"]
+
+#All data has been downloaded and stored in GitHub Releases, which avoids issues with large files and eliminates the need to manage large and small datasets separately. Additionally, a `.gitignore` file has been added to the project folder, ensuring that no errors occur during commits, even upon the first run
 BASE_URL = "https://github.com/JinyiArthurChen/FSDS-group/releases/download/data-v1.0/"
 
 GEOJSON_URL = BASE_URL + "London-neighbourhoods.geojson"
