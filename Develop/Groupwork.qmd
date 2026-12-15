@@ -199,20 +199,9 @@ def plot_borough_choropleth(ax, data, column, outlines, cmap="YlOrRd", **plot_op
 ```
 
 ```{python}
-# CHARTING STYLES 
-# Reuse these colours and helpers so graphs follows the same visual style
+# CHARTING STYLES
 CHART_COLOURS = {
-    "blue": "#4c78a8",
-    "blue_light": "#72a0c1",
-    "orange": "#e6864a",
-    "teal": "#377b91",
-    "dark_orange": "#a63603",
-    "rust": "#b84a3a",
-    "gold": "#e5a84b",
-    "yellow": "#e9a23b",
     "red": "#d1495b",
-    "box": "#8db7c7",
-    "missing": "#dddddd",
 }
 
 HOST_TYPE_COLOURS = {
