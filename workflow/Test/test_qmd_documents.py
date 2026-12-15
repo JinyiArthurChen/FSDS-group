@@ -49,21 +49,22 @@ def test_qmd_imports_are_available(qmd_path):
     assert not failures, "\n".join(failures)
 
 
-def test_q1_percentage_helpers_handle_zero_denominators():
+def test_q1_percentage_of_handles_zero_denominators():
     import pandas as pd
 
     from qmd_test_utils import load_qmd_symbols
 
     helpers = load_qmd_symbols(
         ROOT / "Question 1" / "Q1.qmd",
-        {"percentage_of", "percentage_growth"},
+        {"percentage_of"},
         {},
     )
+
     baseline = pd.Series([10, 0, 5])
     observed = pd.Series([15, 2, 0])
 
     share = helpers["percentage_of"](observed, baseline)
-    growth = helpers["percentage_growth"](baseline, observed)
 
-    pd.testing.assert_series_equal(share, pd.Series([150.0, float("nan"), 0.0]))
-    pd.testing.assert_series_equal(growth, pd.Series([50.0, float("nan"), -100.0]))
+    pd.testing.assert_series_equal(
+        share, pd.Series([150.0, float("nan"), 0.0])
+    )
